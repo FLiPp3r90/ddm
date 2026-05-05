@@ -1,0 +1,9 @@
+Nächster Schritt:
+Ich kann dir jetzt passende Bearbeiten- und Neuanlegen-Dateien (personal_edit.php) und dann ähnlich für die Ergebnis- und Wertungsexporte erstellen:
+
+Bitte bestätige kurz:
+
+Soll für die Fahrerverwaltung alle (oder nur bestimmte) Felder der Tabelle personal nutzbar sein?
+Sollen Löschen-Funktionen dabei sein?
+Für die Export-Funktionen: Welche Formatierung/Auswahl stellst du dir genau vor? (z.B. "Alle Ergebnisse eines selektierten Rennens als CSV"; oder "Jahreswertung als CSV/Excel-Liste pro Fahrer")
+Sobald du das bestätigst, bekommst du die nächsten PHP-Dateien als Copy-Paste-Vorlage!
