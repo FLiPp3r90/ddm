@@ -1,10 +1,8 @@
 <?php
-$mysqli = new mysqli('127.0.0.1', 'mysql_user', 'mysql_password', 'usr_web30_1');
-// Fahrer anzeigen
-$res = $mysqli->query("SELECT p.ID, p.Vorname, p.Nachname, v.VereinName, p.Aktiv, t.TeamName 
+require_once __DIR__ . '/database.php';
+$res = $mysqli->query("SELECT p.ID, p.Vorname, p.Nachname, v.VereinName, p.Aktiv
                        FROM personal p
                        LEFT JOIN vereine v ON p.VID = v.VereinID
-                       LEFT JOIN rennteams t ON p.Rennteam = t.TeamID
                        ORDER BY p.Nachname, p.Vorname");
 ?>
 <!doctype html>
@@ -22,7 +20,6 @@ $res = $mysqli->query("SELECT p.ID, p.Vorname, p.Nachname, v.VereinName, p.Aktiv
         <th>Vorname</th>
         <th>Nachname</th>
         <th>Verein</th>
-        <th>Rennteam</th>
         <th>Aktiv</th>
         <th>Aktion</th>
       </tr>
@@ -33,7 +30,6 @@ $res = $mysqli->query("SELECT p.ID, p.Vorname, p.Nachname, v.VereinName, p.Aktiv
       <td><?= htmlspecialchars($row['Vorname']) ?></td>
       <td><?= htmlspecialchars($row['Nachname']) ?></td>
       <td><?= htmlspecialchars($row['VereinName']) ?></td>
-      <td><?= htmlspecialchars($row['TeamName']) ?></td>
       <td><?= $row['Aktiv'] ? 'Ja' : 'Nein' ?></td>
       <td>
         <a href="personal_edit.php?id=<?= $row['ID'] ?>" class="btn btn-sm btn-primary">Bearbeiten</a>

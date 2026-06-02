@@ -1,7 +1,6 @@
 <?php
-$mysqli = new mysqli('127.0.0.1', 'mysql_user', 'mysql_password', 'usr_web30_1');
+require_once __DIR__ . '/database.php';
 
-// Helfer: Security
 function esc($val) { return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8'); }
 
 // Prüfen, ob gespeichert werden soll
@@ -11,14 +10,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $Vorname = $mysqli->real_escape_string($_POST['Vorname']);
     $Nachname = $mysqli->real_escape_string($_POST['Nachname']);
     $VID = intval($_POST['VID']);
-    $Rennteam = intval($_POST['Rennteam']);
 
     if ($id > 0) {
         // UPDATE
-        $sql = "UPDATE personal SET Aktiv=$Aktiv, Vorname='$Vorname', Nachname='$Nachname', VID=$VID, Rennteam=$Rennteam WHERE ID=$id";
+        $sql = "UPDATE personal SET Aktiv=$Aktiv, Vorname='$Vorname', Nachname='$Nachname', VID=$VID WHERE ID=$id";
     } else {
         // INSERT
-        $sql = "INSERT INTO personal (Aktiv, Vorname, Nachname, VID, Rennteam) VALUES ($Aktiv, '$Vorname', '$Nachname', $VID, $Rennteam)";
+        $sql = "INSERT INTO personal (Aktiv, Vorname, Nachname, VID) VALUES ($Aktiv, '$Vorname', '$Nachname', $VID)";
     }
     if ($mysqli->query($sql)) {
         header("Location: personal_list.php");
@@ -35,12 +33,11 @@ if ($id > 0) {
     $p = $res->fetch_assoc();
 } else {
     // Leere Werte fürs Formular
-    $p = ['ID'=>0,'Aktiv'=>1, 'Vorname'=>'', 'Nachname'=>'', 'VID'=>'', 'Rennteam'=>''];
+    $p = ['ID'=>0,'Aktiv'=>1, 'Vorname'=>'', 'Nachname'=>'', 'VID'=>''];
 }
 
 // Vereine & Teams laden für Auswahlfelder
 $vereine = $mysqli->query("SELECT VereinID, VereinName FROM vereine ORDER BY VereinName")->fetch_all(MYSQLI_ASSOC);
-$teams = $mysqli->query("SELECT TeamID, TeamName FROM rennteams ORDER BY TeamName")->fetch_all(MYSQLI_ASSOC);
 ?>
 
 <!doctype html>
@@ -77,17 +74,6 @@ $teams = $mysqli->query("SELECT TeamID, TeamName FROM rennteams ORDER BY TeamNam
         <?php foreach($vereine as $v): ?>
         <option value="<?= $v['VereinID'] ?>" <?= ($p['VID'] == $v['VereinID']) ? 'selected' : '' ?>>
             <?= esc($v['VereinName']) ?>
-        </option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div class="mb-3">
-      <label class="form-label">Rennteam</label>
-      <select class="form-select" name="Rennteam">
-        <option value="">Bitte wählen...</option>
-        <?php foreach($teams as $t): ?>
-        <option value="<?= $t['TeamID'] ?>" <?= ($p['Rennteam'] == $t['TeamID']) ? 'selected' : '' ?>>
-            <?= esc($t['TeamName']) ?>
         </option>
         <?php endforeach; ?>
       </select>

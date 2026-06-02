@@ -1,6 +1,5 @@
 <?php
-$mysqli = new mysqli('127.0.0.1', 'mysql_user', 'mysql_password', 'usr_web30_1');
-// Fahrer anzeigen
+require_once __DIR__ . '/database.php';
 $res = $mysqli->query("SELECT * FROM vereine v WHERE 1 ORDER BY VereinName");
 ?>
 <!doctype html>
