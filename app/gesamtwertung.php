@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 /**
- * Jahre aus Rennzeiten holen
+ * Jahre holen
  */
 $jahreRes = $mysqli->query("
     SELECT DISTINCT YY AS Jahr
@@ -23,14 +23,14 @@ while ($j = $jahreRes->fetch_assoc()) {
 }
 
 /**
- * Default Jahr = letztes vorhandenes Jahr
+ * Default Jahr = letztes vorhandenes
  */
 $jahr = isset($_GET['jahr'])
     ? intval($_GET['jahr'])
     : ($jahre[0] ?? 0);
 
 /**
- * Rennorte für das Jahr (FIX: kein DISTINCT + ORDER BY Problem)
+ * Rennorte (Spalten)
  */
 $orteRes = $mysqli->query("
     SELECT o.RoID, o.RoName
@@ -51,7 +51,7 @@ while ($o = $orteRes->fetch_assoc()) {
 }
 
 /**
- * Ergebnisse laden
+ * Ergebnisse laden (inkl. Pos)
  */
 $sql = "
     SELECT
@@ -59,6 +59,7 @@ $sql = "
         p.Vorname,
         p.Nachname,
         z.Punkte,
+        z.Pos,
         z.RennID,
         r.RennOrtID
     FROM rennzeiten z
@@ -90,12 +91,14 @@ while ($row = $res->fetch_assoc()) {
         $matrix[$fid] = [
             'name' => $row['Vorname'] . ' ' . $row['Nachname'],
             'gesamt' => 0,
-            'punkte' => []
+            'daten' => []
         ];
     }
 
-    $matrix[$fid]['punkte'][$ort] =
-        ($matrix[$fid]['punkte'][$ort] ?? 0) + $row['Punkte'];
+    $matrix[$fid]['daten'][$ort] = [
+        'pos' => $row['Pos'],
+        'punkte' => $row['Punkte']
+    ];
 
     $matrix[$fid]['gesamt'] += $row['Punkte'];
 }
@@ -107,6 +110,12 @@ while ($row = $res->fetch_assoc()) {
   <meta charset="UTF-8">
   <title>Gesamtwertung</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    td {
+      white-space: nowrap;
+    }
+  </style>
 </head>
 <body class="container mt-4">
 
@@ -129,7 +138,7 @@ while ($row = $res->fetch_assoc()) {
 
 </form>
 
-<table class="table table-striped table-bordered">
+<table class="table table-bordered table-striped">
 
 <thead>
 <tr>
@@ -150,9 +159,19 @@ while ($row = $res->fetch_assoc()) {
     <td><?= htmlspecialchars($fahrer['name']) ?></td>
 
     <?php foreach ($orte as $o): ?>
+
         <td>
-            <?= $fahrer['punkte'][$o['RoID']] ?? '-' ?>
+            <?php
+            $d = $fahrer['daten'][$o['RoID']] ?? null;
+
+            if ($d) {
+                echo '[' . $d['pos'] . '] ' . $d['punkte'];
+            } else {
+                echo '-';
+            }
+            ?>
         </td>
+
     <?php endforeach; ?>
 
     <td><b><?= $fahrer['gesamt'] ?></b></td>
