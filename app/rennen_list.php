@@ -1,49 +1,114 @@
 <?php
 require_once __DIR__ . '/database.php';
-$res = $mysqli->query(SELECT r.RennID, ro.RoName, r.RennDatum, r.RennZeit, r.Aktiv 
-	FROM rennen r
-	LEFT JOIN rennorte ro on r.RennOrtID = ro.RoID);
+
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+/**
+ * Jahre aus DB holen
+ */
+$jahreRes = $mysqli->query("
+    SELECT DISTINCT YEAR(RennDatum) AS Jahr
+    FROM rennen
+    ORDER BY Jahr DESC
+");
+
+if (!$jahreRes) {
+    die("SQL Fehler (Jahre): " . $mysqli->error);
+}
+
+$jahre = [];
+while ($j = $jahreRes->fetch_assoc()) {
+    $jahre[] = (int)$j['Jahr'];
+}
+
+/**
+ * Default Jahr = neuestes vorhandenes Jahr in DB
+ */
+$jahr = isset($_GET['jahr'])
+    ? intval($_GET['jahr'])
+    : ($jahre[0] ?? 0);
+
+/**
+ * Hauptabfrage
+ */
+$sql = "
+    SELECT r.*, o.RoName
+    FROM rennen r
+    LEFT JOIN rennorte o ON r.RennOrtID = o.RoID
+";
+
+if ($jahr > 0) {
+    $sql .= " WHERE YEAR(r.RennDatum) = $jahr";
+}
+
+$sql .= " ORDER BY r.RennDatum ASC";
+
+$res = $mysqli->query($sql);
+
+if (!$res) {
+    die("SQL Fehler (Rennen): " . $mysqli->error);
+}
 ?>
+
 <!doctype html>
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <title>Vereine verwalten</title>
+  <title>Rennen verwalten</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
-<body class="container">
-  <h1>Vereine verwalten</h1>
-  <table class="table table-striped table-bordered">
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Ort</th>
-        <th>Strasse</th>
-        <th>PLZ</th>
-        <th>Telefonnummer</th>
-        <th>URL</th>
-        <th>Mail</th>
-        <th>Ansprechpartner</th>
-      </tr>
-    </thead>
-    <tbody>
-    <?php while($row = $res->fetch_assoc()): ?>
+<body class="container mt-4">
+
+<h1>Rennen verwalten</h1>
+
+<!-- JAHR FILTER -->
+<form method="GET" class="mb-3">
+
+    <label class="form-label">Jahr filtern</label>
+
+    <select name="jahr" class="form-select" onchange="this.form.submit()">
+
+        <?php foreach ($jahre as $j): ?>
+            <option value="<?= $j ?>" <?= $jahr == $j ? 'selected' : '' ?>>
+                <?= $j ?>
+            </option>
+        <?php endforeach; ?>
+
+    </select>
+
+</form>
+
+<a href="rennen_edit.php" class="btn btn-success mb-3">
+    Neues Rennen anlegen
+</a>
+
+<table class="table table-striped table-bordered">
+  <thead>
     <tr>
-      <td><?= htmlspecialchars($row['VereinName']) ?></td>
-      <td><?= htmlspecialchars($row['VereinOrt']) ?></td>
-      <td><?= htmlspecialchars($row['VereinStrasse']) ?></td>
-      <td><?= htmlspecialchars($row['VereinPLZ']) ?></td>
-      <td><?= htmlspecialchars($row['VereinTel']) ?></td>
-      <td><?= htmlspecialchars($row['VereinURL']) ?></td>
-      <td><?= htmlspecialchars($row['VereinMail']) ?></td>
-      <td><?= htmlspecialchars($row['VereinAP']) ?></td>
+      <th>Ort</th>
+      <th>Datum</th>
+      <th>Zeit</th>
+      <th>Aktion</th>
+    </tr>
+  </thead>
+
+  <tbody>
+  <?php while($row = $res->fetch_assoc()): ?>
+    <tr>
+      <td><?= htmlspecialchars($row['RoName']) ?></td>
+      <td><?= htmlspecialchars($row['RennDatum']) ?></td>
+      <td><?= htmlspecialchars($row['RennZeit']) ?></td>
       <td>
-        <a href="vereine_edit.php?id=<?= $row['ID'] ?>" class="btn btn-sm btn-primary">Bearbeiten</a>
+        <a href="rennen_edit.php?id=<?= $row['RennID'] ?>"
+           class="btn btn-sm btn-primary">
+           Bearbeiten
+        </a>
       </td>
     </tr>
-    <?php endwhile; ?>
-    </tbody>
-  </table>
-  <a href="vereine_edit.php" class="btn btn-success mb-3">Neuen Verein anlegen</a>
+  <?php endwhile; ?>
+  </tbody>
+</table>
+
 </body>
 </html>
