@@ -7,7 +7,7 @@ $sql = "
         p.Vorname,
         p.Nachname,
         p.Aktiv,
-        v.VereinName
+        v.Name
     FROM personal p
     LEFT JOIN vereine v ON p.VID = v.VereinID
     ORDER BY p.Vorname, p.Nachname

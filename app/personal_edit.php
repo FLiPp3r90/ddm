@@ -37,7 +37,7 @@ if ($id > 0) {
 }
 
 // Vereine & Teams laden für Auswahlfelder
-$vereine = $mysqli->query("SELECT VereinID, VereinName FROM vereine ORDER BY VereinName")->fetch_all(MYSQLI_ASSOC);
+$vereine = $mysqli->query("SELECT VereinID, Name FROM vereine ORDER BY Name")->fetch_all(MYSQLI_ASSOC);
 ?>
 
 <!doctype html>
@@ -73,7 +73,7 @@ $vereine = $mysqli->query("SELECT VereinID, VereinName FROM vereine ORDER BY Ver
         <option value="">Bitte wählen...</option>
         <?php foreach($vereine as $v): ?>
         <option value="<?= $v['VereinID'] ?>" <?= ($p['VID'] == $v['VereinID']) ? 'selected' : '' ?>>
-            <?= esc($v['VereinName']) ?>
+            <?= esc($v['Name']) ?>
         </option>
         <?php endforeach; ?>
       </select>
