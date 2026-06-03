@@ -2,80 +2,69 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <title>DDM Verwaltung</title>
+  <title>DDM Dashboard</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
   <style>
     body {
-      background: #f5f6f8;
+        background: #f8f9fa;
     }
-    .card-box {
-      transition: 0.2s ease-in-out;
+
+    .card {
+        border-radius: 12px;
     }
-    .card-box:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+
+    .btn-lg {
+        padding: 15px;
+        font-size: 18px;
     }
   </style>
 </head>
-<body class="container py-5">
 
-<h1 class="mb-4">DDM Verwaltungssystem</h1>
-<p class="text-muted mb-4">Auswahl der Module</p>
+<body class="container mt-5">
 
-<div class="row g-4">
+<h1 class="mb-4">DDM Verwaltung</h1>
 
-  <!-- PERSONAL -->
-  <div class="col-md-3">
-    <div class="card card-box text-center p-4">
-      <h4>Personal</h4>
-      <p class="text-muted">Fahrer verwalten</p>
-      <a href="personal_list.php" class="btn btn-primary w-100">
-        Öffnen
-      </a>
+<div class="row g-3">
+
+    <!-- WERTUNGEN -->
+    <div class="col-md-6">
+        <div class="card p-3 shadow-sm">
+            <h4>🏆 Wertungen</h4>
+
+            <a href="gesamtwertung.php" class="btn btn-primary btn-lg w-100 mb-2">
+                Gesamtwertung (Saison)
+            </a>
+
+            <a href="ewige_wertung.php" class="btn btn-dark btn-lg w-100">
+                Ewige Wertung (All-Time)
+            </a>
+        </div>
     </div>
-  </div>
 
-  <!-- RENNEN -->
-  <div class="col-md-3">
-    <div class="card card-box text-center p-4">
-      <h4>Rennen</h4>
-      <p class="text-muted">Events & Ergebnisse</p>
-      <a href="rennen_list.php" class="btn btn-primary w-100">
-        Öffnen
-      </a>
+    <!-- VERWALTUNG -->
+    <div class="col-md-6">
+        <div class="card p-3 shadow-sm">
+            <h4>⚙ Verwaltung</h4>
+
+            <a href="personal_list.php" class="btn btn-outline-secondary w-100 mb-2">
+                Fahrer (Personal)
+            </a>
+
+            <a href="vereine_list.php" class="btn btn-outline-secondary w-100 mb-2">
+                Vereine
+            </a>
+
+            <a href="rennorte_list.php" class="btn btn-outline-secondary w-100 mb-2">
+                Rennorte
+            </a>
+
+            <a href="rennen_list.php" class="btn btn-outline-secondary w-100">
+                Rennen
+            </a>
+        </div>
     </div>
-  </div>
 
-  <!-- RENNORTE -->
-  <div class="col-md-3">
-    <div class="card card-box text-center p-4">
-      <h4>Rennorte</h4>
-      <p class="text-muted">Strecken verwalten</p>
-      <a href="rennorte_list.php" class="btn btn-primary w-100">
-        Öffnen
-      </a>
-    </div>
-  </div>
-
-  <!-- VEREINE -->
-  <div class="col-md-3">
-    <div class="card card-box text-center p-4">
-      <h4>Vereine</h4>
-      <p class="text-muted">Teams verwalten</p>
-      <a href="vereine_list.php" class="btn btn-primary w-100">
-        Öffnen
-      </a>
-    </div>
-  </div>
-
-</div>
-
-<hr class="my-5">
-
-<div class="text-muted">
-  <small>
-    DDM Verwaltungssystem – Admin Oberfläche
-  </small>
 </div>
 
 </body>
