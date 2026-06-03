@@ -23,40 +23,81 @@ while ($j = $jahreRes->fetch_assoc()) {
 }
 
 /**
- * Default Jahr = letztes vorhandenes
+ * Default Jahr = letztes vorhandenes Jahr
  */
 $jahr = isset($_GET['jahr'])
     ? intval($_GET['jahr'])
     : ($jahre[0] ?? 0);
 
 /**
- * Gesamtwertung
+ * Rennorte für das Jahr (FIX: kein DISTINCT + ORDER BY Problem)
+ */
+$orteRes = $mysqli->query("
+    SELECT o.RoID, o.RoName
+    FROM rennen r
+    JOIN rennorte o ON r.RennOrtID = o.RoID
+    WHERE YEAR(r.RennDatum) = $jahr
+    GROUP BY o.RoID, o.RoName
+    ORDER BY MIN(r.RennDatum)
+");
+
+if (!$orteRes) {
+    die("SQL Fehler (Rennorte): " . $mysqli->error);
+}
+
+$orte = [];
+while ($o = $orteRes->fetch_assoc()) {
+    $orte[] = $o;
+}
+
+/**
+ * Ergebnisse laden
  */
 $sql = "
     SELECT
         z.FahrerID,
         p.Vorname,
         p.Nachname,
-        SUM(z.Punkte) AS Gesamtpunkte,
-        SUM(z.Punkte2) AS Gesamtpunkte2,
-        COUNT(*) AS Rennen
+        z.Punkte,
+        z.RennID,
+        r.RennOrtID
     FROM rennzeiten z
-    LEFT JOIN personal p ON z.FahrerID = p.ID
+    JOIN personal p ON z.FahrerID = p.ID
+    JOIN rennen r ON z.RennID = r.RennID
 ";
 
 if ($jahr > 0) {
     $sql .= " WHERE z.YY = $jahr";
 }
 
-$sql .= "
-    GROUP BY z.FahrerID, p.Vorname, p.Nachname
-    ORDER BY Gesamtpunkte DESC
-";
-
 $res = $mysqli->query($sql);
 
 if (!$res) {
-    die("SQL Fehler (Wertung): " . $mysqli->error);
+    die("SQL Fehler (Daten): " . $mysqli->error);
+}
+
+/**
+ * Pivot Matrix bauen
+ */
+$matrix = [];
+
+while ($row = $res->fetch_assoc()) {
+
+    $fid = $row['FahrerID'];
+    $ort = $row['RennOrtID'];
+
+    if (!isset($matrix[$fid])) {
+        $matrix[$fid] = [
+            'name' => $row['Vorname'] . ' ' . $row['Nachname'],
+            'gesamt' => 0,
+            'punkte' => []
+        ];
+    }
+
+    $matrix[$fid]['punkte'][$ort] =
+        ($matrix[$fid]['punkte'][$ort] ?? 0) + $row['Punkte'];
+
+    $matrix[$fid]['gesamt'] += $row['Punkte'];
 }
 ?>
 
@@ -89,28 +130,37 @@ if (!$res) {
 </form>
 
 <table class="table table-striped table-bordered">
-  <thead>
-    <tr>
-      <th>Platz</th>
-      <th>Fahrer</th>
-      <th>Rennen</th>
-      <th>Punkte</th>
-    </tr>
-  </thead>
 
-  <tbody>
-  <?php
-  $platz = 1;
-  while($row = $res->fetch_assoc()):
-  ?>
-    <tr>
-      <td><?= $platz++ ?></td>
-      <td><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
-      <td><?= htmlspecialchars($row['Rennen']) ?></td>
-      <td><?= htmlspecialchars($row['Gesamtpunkte']) ?></td>
-    </tr>
-  <?php endwhile; ?>
-  </tbody>
+<thead>
+<tr>
+    <th>Fahrer</th>
+
+    <?php foreach ($orte as $o): ?>
+        <th><?= htmlspecialchars($o['RoName']) ?></th>
+    <?php endforeach; ?>
+
+    <th>Gesamt</th>
+</tr>
+</thead>
+
+<tbody>
+
+<?php foreach ($matrix as $fahrer): ?>
+<tr>
+    <td><?= htmlspecialchars($fahrer['name']) ?></td>
+
+    <?php foreach ($orte as $o): ?>
+        <td>
+            <?= $fahrer['punkte'][$o['RoID']] ?? '-' ?>
+        </td>
+    <?php endforeach; ?>
+
+    <td><b><?= $fahrer['gesamt'] ?></b></td>
+</tr>
+<?php endforeach; ?>
+
+</tbody>
+
 </table>
 
 </body>
