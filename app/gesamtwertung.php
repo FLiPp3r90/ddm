@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 /**
- * Jahre holen
+ * Jahre laden
  */
 $jahreRes = $mysqli->query("
     SELECT DISTINCT YY AS Jahr
@@ -30,7 +30,7 @@ $jahr = isset($_GET['jahr'])
     : ($jahre[0] ?? 0);
 
 /**
- * Rennorte (Spalten)
+ * Rennorte als Spalten
  */
 $orteRes = $mysqli->query("
     SELECT o.RoID, o.RoName
@@ -51,7 +51,7 @@ while ($o = $orteRes->fetch_assoc()) {
 }
 
 /**
- * Ergebnisse laden (inkl. Pos)
+ * Ergebnisse laden
  */
 $sql = "
     SELECT
@@ -102,6 +102,13 @@ while ($row = $res->fetch_assoc()) {
 
     $matrix[$fid]['gesamt'] += $row['Punkte'];
 }
+
+/**
+ * Sortierung nach Gesamtpunkten
+ */
+uasort($matrix, function($a, $b) {
+    return $b['gesamt'] <=> $a['gesamt'];
+});
 ?>
 
 <!doctype html>
@@ -112,9 +119,7 @@ while ($row = $res->fetch_assoc()) {
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <style>
-    td {
-      white-space: nowrap;
-    }
+    td { white-space: nowrap; }
   </style>
 </head>
 <body class="container mt-4">
@@ -142,6 +147,7 @@ while ($row = $res->fetch_assoc()) {
 
 <thead>
 <tr>
+    <th>Platz</th>
     <th>Fahrer</th>
 
     <?php foreach ($orte as $o): ?>
@@ -154,8 +160,30 @@ while ($row = $res->fetch_assoc()) {
 
 <tbody>
 
+<?php
+$platz = 1;
+$letzte = null;
+$offset = 0;
+?>
+
 <?php foreach ($matrix as $fahrer): ?>
+
 <tr>
+
+    <td>
+        <?php
+        if ($letzte !== null && $fahrer['gesamt'] < $letzte) {
+            $platz += 1 + $offset;
+            $offset = 0;
+        } elseif ($letzte !== null && $fahrer['gesamt'] == $letzte) {
+            $offset++;
+        }
+
+        echo $platz;
+        $letzte = $fahrer['gesamt'];
+        ?>
+    </td>
+
     <td><?= htmlspecialchars($fahrer['name']) ?></td>
 
     <?php foreach ($orte as $o): ?>
@@ -175,7 +203,9 @@ while ($row = $res->fetch_assoc()) {
     <?php endforeach; ?>
 
     <td><b><?= $fahrer['gesamt'] ?></b></td>
+
 </tr>
+
 <?php endforeach; ?>
 
 </tbody>
