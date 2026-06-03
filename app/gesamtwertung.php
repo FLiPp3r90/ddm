@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 /**
- * Jahre laden
+ * Jahre holen
  */
 $jahreRes = $mysqli->query("
     SELECT DISTINCT YY AS Jahr
@@ -23,14 +23,14 @@ while ($j = $jahreRes->fetch_assoc()) {
 }
 
 /**
- * Default Jahr = letztes vorhandenes
+ * Default Jahr
  */
 $jahr = isset($_GET['jahr'])
     ? intval($_GET['jahr'])
     : ($jahre[0] ?? 0);
 
 /**
- * Rennorte als Spalten
+ * Rennorte
  */
 $orteRes = $mysqli->query("
     SELECT o.RoID, o.RoName
@@ -51,7 +51,7 @@ while ($o = $orteRes->fetch_assoc()) {
 }
 
 /**
- * Ergebnisse laden
+ * Daten laden
  */
 $sql = "
     SELECT
@@ -78,7 +78,7 @@ if (!$res) {
 }
 
 /**
- * Pivot Matrix bauen
+ * Matrix bauen
  */
 $matrix = [];
 
@@ -104,7 +104,7 @@ while ($row = $res->fetch_assoc()) {
 }
 
 /**
- * Sortierung nach Gesamtpunkten
+ * Sortierung
  */
 uasort($matrix, function($a, $b) {
     return $b['gesamt'] <=> $a['gesamt'];
@@ -120,13 +120,29 @@ uasort($matrix, function($a, $b) {
 
   <style>
     td { white-space: nowrap; }
+
+    .pos-1 {
+        background: gold !important;
+        font-weight: bold;
+    }
+
+    .pos-2 {
+        background: silver !important;
+        font-weight: bold;
+    }
+
+    .pos-3 {
+        background: #cd7f32 !important;
+        color: white;
+        font-weight: bold;
+    }
   </style>
 </head>
+
 <body class="container mt-4">
 
 <h1>Gesamtwertung</h1>
 
-<!-- JAHR FILTER -->
 <form method="GET" class="mb-3">
 
     <label class="form-label">Jahr auswählen</label>
@@ -193,7 +209,15 @@ $offset = 0;
             $d = $fahrer['daten'][$o['RoID']] ?? null;
 
             if ($d) {
-                echo '[' . $d['pos'] . '] ' . $d['punkte'];
+
+                $class = '';
+
+                if ($d['pos'] == 1) $class = 'pos-1';
+                elseif ($d['pos'] == 2) $class = 'pos-2';
+                elseif ($d['pos'] == 3) $class = 'pos-3';
+
+                echo "<div class='$class'>[" . $d['pos'] . "] " . $d['punkte'] . "</div>";
+
             } else {
                 echo '-';
             }
