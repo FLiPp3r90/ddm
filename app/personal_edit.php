@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sql = "UPDATE personal SET Aktiv=$Aktiv, Vorname='$Vorname', Nachname='$Nachname', VID=$VID WHERE ID=$id";
     } else {
         // INSERT
-        $sql = "INSERT INTO personal (Aktiv, Vorname, Nachname, VID) VALUES ($Aktiv, '$Vorname', '$Nachname', $VID)";
+        $sql = "INSERT INTO personal (Aktiv, Vorname, Nachname, VID, AnzMeister, AnzVizeMeister, AnzDritter) VALUES ($Aktiv, '$Vorname', '$Nachname', $VID, 0, 0, 0)";
     }
     if ($mysqli->query($sql)) {
         header("Location: personal_list.php");
