@@ -4,17 +4,14 @@ require_once __DIR__ . '/database.php';
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-/**
- * Rennen ID
- */
 $rennID = intval($_GET['rennen'] ?? 0);
 
 if ($rennID <= 0) {
-    die("Kein Rennen gewählt.");
+    die("Kein Rennen gewählt");
 }
 
 /**
- * Rennen Info
+ * Rennen laden
  */
 $rennen = $mysqli->query("
     SELECT r.*, o.RoName
@@ -23,82 +20,55 @@ $rennen = $mysqli->query("
     WHERE r.RennID = $rennID
 ")->fetch_assoc();
 
+if (!$rennen) {
+    die("Rennen nicht gefunden");
+}
+
+$published = (int)($rennen['Published'] ?? 0);
+
 /**
- * Fahrer laden
+ * Fahrer
  */
 $fahrer = $mysqli->query("
     SELECT ID, Vorname, Nachname
     FROM personal
     ORDER BY Nachname
-");
+")->fetch_all(MYSQLI_ASSOC);
 
 /**
- * vorhandene Zeiten laden
- */
-$zeitenRes = $mysqli->query("
-    SELECT *
-    FROM rennzeiten
-    WHERE RennID = $rennID
-");
-
-$zeiten = [];
-while ($z = $zeitenRes->fetch_assoc()) {
-    $zeiten[$z['FahrerID']] = $z;
-}
-
-/**
- * Speichern
+ * SPEICHERN
  */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    foreach ($_POST['fahrer'] as $fahrerID => $data) {
+    if ($published == 1) {
+        die("Ergebnisse sind veröffentlicht und gesperrt.");
+    }
+
+    $rennID = intval($_POST['rennID']);
+
+    foreach ($_POST['fahrer'] as $i => $fahrerID) {
 
         $fahrerID = intval($fahrerID);
+        if ($fahrerID <= 0) continue;
 
-        $zeit     = intval($data['Zeit'] ?? 0);
-        $reifen   = intval($data['Reifen'] ?? 0);
-        $pos      = intval($data['Pos'] ?? 0);
-        $punkte   = intval($data['Punkte'] ?? 0);
-        $ausfall  = isset($data['Ausfall']) ? 1 : 0;
+        $zeit   = intval($_POST['zeit'][$i] ?? 0);
+        $reifen = intval($_POST['reifen'][$i] ?? 0);
+        $pos    = intval($_POST['pos'][$i] ?? 0);
+        $punkte = intval($_POST['punkte'][$i] ?? 0);
+        $ausfall = isset($_POST['ausfall'][$i]) ? 1 : 0;
 
-        // Bruttozeit berechnen
         $gzeit = $zeit + ($reifen * 200);
 
-        // prüfen ob existiert
-        if (isset($zeiten[$fahrerID])) {
-
-            $mysqli->query("
-                UPDATE rennzeiten SET
-                    Zeit = $zeit,
-                    Reifen = $reifen,
-                    Pos = $pos,
-                    Punkte = $punkte,
-                    Ausfall = $ausfall,
-                    GZeit = $gzeit
-                WHERE RennID = $rennID
-                AND FahrerID = $fahrerID
-            ");
-
-        } else {
-
-            $mysqli->query("
-                INSERT INTO rennzeiten
-                (RennID, FahrerID, Zeit, Reifen, Pos, Punkte, Ausfall, GZeit)
-                VALUES
-                ($rennID, $fahrerID, $zeit, $reifen, $pos, $punkte, $ausfall, $gzeit)
-            ");
-        }
+        $mysqli->query("
+            INSERT INTO rennzeiten
+            (RennID, FahrerID, Zeit, Reifen, Pos, Punkte, Ausfall, GZeit)
+            VALUES
+            ($rennID, $fahrerID, $zeit, $reifen, $pos, $punkte, $ausfall, $gzeit)
+        ");
     }
 
     header("Location: rennergebnis.php?rennen=$rennID");
     exit;
-}
-
-/**
- * Zeitformat helper
- */
-function formatInput($wert) {
-    return $wert ?? '';
 }
 ?>
 
@@ -106,101 +76,121 @@ function formatInput($wert) {
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Rennzeiten bearbeiten</title>
+<title>Rennzeiten Eingabe</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script>
+function addRow() {
+
+    const container = document.getElementById('rows');
+    const template = document.querySelector('.row-template');
+
+    const clone = template.cloneNode(true);
+    clone.style.display = 'flex';
+    clone.classList.remove('row-template');
+
+    clone.querySelectorAll('input, select').forEach(el => {
+        if (el.type === 'checkbox') {
+            el.checked = false;
+        } else {
+            el.value = '';
+        }
+    });
+
+    container.appendChild(clone);
+    clone.querySelector('select').focus();
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target.classList.contains('auto-next')) {
+        e.preventDefault();
+        addRow();
+    }
+});
+</script>
 
 </head>
 
 <body class="container mt-4">
 
-<h1>🏁 Rennzeiten eingeben</h1>
+<h1>🏁 Rennzeiten erfassen</h1>
 
 <h4>
     <?= htmlspecialchars($rennen['RoName']) ?>
     (<?= date('d.m.Y', strtotime($rennen['RennDatum'])) ?>)
 </h4>
 
+<?php if ($published): ?>
+<div class="alert alert-danger">
+    Dieses Rennen ist veröffentlicht und gesperrt.
+</div>
+<?php endif; ?>
+
 <form method="post">
 
-<table class="table table-bordered table-striped">
+<input type="hidden" name="rennID" value="<?= $rennID ?>">
 
-<thead>
-<tr>
-    <th>Fahrer</th>
-    <th>Zeit (Netto)</th>
-    <th>Reifen</th>
-    <th>Pos</th>
-    <th>Punkte</th>
-    <th>Ausfall</th>
-</tr>
-</thead>
+<div id="rows">
 
-<tbody>
+    <div class="row row-template mb-2" style="display:none">
 
-<?php while ($f = $fahrer->fetch_assoc()): ?>
+        <div class="col-md-3">
+            <select name="fahrer[]" class="form-select auto-next">
+                <option value="">Fahrer wählen</option>
+                <?php foreach ($fahrer as $f): ?>
+                    <option value="<?= $f['ID'] ?>">
+                        <?= htmlspecialchars($f['Nachname'] . ' ' . $f['Vorname']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
 
-<?php
-$z = $zeiten[$f['ID']] ?? null;
-?>
+        <div class="col-md-2">
+            <input type="text" name="zeit[]" class="form-control auto-next" placeholder="022221">
+        </div>
 
-<tr>
+        <div class="col-md-2">
+            <input type="number" name="reifen[]" class="form-control" placeholder="Reifen">
+        </div>
 
-<td>
-    <?= htmlspecialchars($f['Vorname'] . ' ' . $f['Nachname']) ?>
-</td>
+        <div class="col-md-1">
+            <input type="number" name="pos[]" class="form-control" placeholder="Pos">
+        </div>
 
-<td>
-    <input type="text"
-           name="fahrer[<?= $f['ID'] ?>][Zeit]"
-           value="<?= $z['Zeit'] ?? '' ?>"
-           class="form-control">
-</td>
+        <div class="col-md-2">
+            <input type="number" name="punkte[]" class="form-control" placeholder="Punkte">
+        </div>
 
-<td>
-    <input type="number"
-           name="fahrer[<?= $f['ID'] ?>][Reifen]"
-           value="<?= $z['Reifen'] ?? 0 ?>"
-           class="form-control">
-</td>
+        <div class="col-md-1 text-center">
+            <input type="checkbox" name="ausfall[]">
+        </div>
 
-<td>
-    <input type="number"
-           name="fahrer[<?= $f['ID'] ?>][Pos]"
-           value="<?= $z['Pos'] ?? 0 ?>"
-           class="form-control">
-</td>
+    </div>
 
-<td>
-    <input type="number"
-           name="fahrer[<?= $f['ID'] ?>][Punkte]"
-           value="<?= $z['Punkte'] ?? 0 ?>"
-           class="form-control">
-</td>
+</div>
 
-<td class="text-center">
-    <input type="checkbox"
-           name="fahrer[<?= $f['ID'] ?>][Ausfall]"
-           <?= !empty($z['Ausfall']) ? 'checked' : '' ?>>
-</td>
+<?php if (!$published): ?>
 
-</tr>
+<button type="button" class="btn btn-primary mt-3" onclick="addRow()">
+    + Fahrer hinzufügen
+</button>
 
-<?php endwhile; ?>
-
-</tbody>
-
-</table>
-
-<button class="btn btn-success">
+<button type="submit" class="btn btn-success mt-3">
     Speichern
 </button>
 
-<a href="rennen_list.php" class="btn btn-secondary">
+<?php endif; ?>
+
+<a href="rennen_list.php" class="btn btn-secondary mt-3">
     Zurück
 </a>
 
 </form>
+
+<script>
+addRow();
+</script>
 
 </body>
 </html>
