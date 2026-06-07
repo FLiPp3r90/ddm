@@ -59,7 +59,7 @@ body {
                 🌍 Ewige Wertung
             </a>
 
-            <a href="rennergebnis.php" class="btn btn-success btn-lg w-100 mt-2">
+            <a href="rennzeiten_list.php" class="btn btn-success btn-lg w-100 mt-2">
                 🏎️ Rennergebnisse
             </a>
         </div>
