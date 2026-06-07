@@ -5,6 +5,20 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 /**
+ * Zeitformat: 022221 → 02:22,21
+ */
+function formatZeit($wert)
+{
+    $wert = str_pad($wert, 6, '0', STR_PAD_LEFT);
+
+    $min = substr($wert, 0, 2);
+    $sec = substr($wert, 2, 2);
+    $cs  = substr($wert, 4, 2);
+
+    return $min . ':' . $sec . ',' . $cs;
+}
+
+/**
  * Jahre laden
  */
 $jahre = [];
@@ -24,7 +38,7 @@ $jahr = isset($_GET['jahr'])
     : ($jahre[0] ?? date('Y'));
 
 /**
- * Rennen des Jahres laden
+ * Rennen des Jahres
  */
 $rennen = [];
 
@@ -45,7 +59,7 @@ while ($row = $res->fetch_assoc()) {
 }
 
 /**
- * RennID bestimmen
+ * aktuelles Rennen
  */
 $rennID = isset($_GET['rennen'])
     ? intval($_GET['rennen'])
@@ -56,7 +70,7 @@ if ($rennID == 0 && count($rennen) > 0) {
 }
 
 /**
- * Renninfos laden
+ * Renninfo
  */
 $rennenInfo = null;
 
@@ -74,10 +88,7 @@ if ($rennID > 0) {
         LEFT JOIN rennzeiten z
             ON z.RennID = r.RennID
         WHERE r.RennID = $rennID
-        GROUP BY
-            r.RennID,
-            r.RennDatum,
-            o.RoName
+        GROUP BY r.RennID, r.RennDatum, o.RoName
     ";
 
     $res = $mysqli->query($sql);
@@ -88,7 +99,7 @@ if ($rennID > 0) {
 }
 
 /**
- * Ergebnisliste laden
+ * Ergebnisse
  */
 $ergebnisse = [];
 
@@ -104,15 +115,11 @@ if ($rennID > 0) {
             z.Zeit,
             z.Ausfall
         FROM rennzeiten z
-
         JOIN personal p
             ON p.ID = z.FahrerID
-
         LEFT JOIN vereine v
             ON v.VereinID = p.VID
-
         WHERE z.RennID = $rennID
-
         ORDER BY z.Pos
     ";
 
@@ -125,6 +132,7 @@ if ($rennID > 0) {
     }
 }
 ?>
+
 <!doctype html>
 <html lang="de">
 <head>
@@ -134,24 +142,12 @@ if ($rennID > 0) {
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <style>
-    .pos1 {
-        background-color: gold;
-        font-weight: bold;
-    }
-
-    .pos2 {
-        background-color: silver;
-        font-weight: bold;
-    }
-
-    .pos3 {
-        background-color: #cd7f32;
-        color: white;
-        font-weight: bold;
-    }
+    .pos1 { background: gold; font-weight: bold; }
+    .pos2 { background: silver; font-weight: bold; }
+    .pos3 { background: #cd7f32; color: white; font-weight: bold; }
 </style>
-
 </head>
+
 <body class="container mt-4">
 
 <h1>Rennergebnisse</h1>
@@ -160,45 +156,25 @@ if ($rennID > 0) {
 
     <div class="col-md-3">
         <label class="form-label">Jahr</label>
-
-        <select
-            name="jahr"
-            class="form-select"
-            onchange="this.form.submit()">
-
+        <select name="jahr" class="form-select" onchange="this.form.submit()">
             <?php foreach ($jahre as $j): ?>
-                <option
-                    value="<?= $j ?>"
-                    <?= $jahr == $j ? 'selected' : '' ?>>
+                <option value="<?= $j ?>" <?= $jahr == $j ? 'selected' : '' ?>>
                     <?= $j ?>
                 </option>
             <?php endforeach; ?>
-
         </select>
     </div>
 
     <div class="col-md-6">
         <label class="form-label">Rennen</label>
-
-        <select
-            name="rennen"
-            class="form-select"
-            onchange="this.form.submit()">
-
+        <select name="rennen" class="form-select" onchange="this.form.submit()">
             <?php foreach ($rennen as $r): ?>
-
-                <option
-                    value="<?= $r['RennID'] ?>"
-                    <?= $rennID == $r['RennID'] ? 'selected' : '' ?>>
-
+                <option value="<?= $r['RennID'] ?>" <?= $rennID == $r['RennID'] ? 'selected' : '' ?>>
                     <?= date('d.m.Y', strtotime($r['RennDatum'])) ?>
                     -
                     <?= htmlspecialchars($r['RoName']) ?>
-
                 </option>
-
             <?php endforeach; ?>
-
         </select>
     </div>
 
@@ -211,13 +187,11 @@ if ($rennID > 0) {
 
         <h4><?= htmlspecialchars($rennenInfo['RoName']) ?></h4>
 
-        <p class="mb-1">
-            <strong>Datum:</strong>
+        <p><strong>Datum:</strong>
             <?= date('d.m.Y', strtotime($rennenInfo['RennDatum'])) ?>
         </p>
 
-        <p class="mb-0">
-            <strong>Starter:</strong>
+        <p><strong>Starter:</strong>
             <?= $rennenInfo['Starter'] ?>
         </p>
 
@@ -226,7 +200,7 @@ if ($rennID > 0) {
 
 <?php endif; ?>
 
-<table class="table table-striped table-bordered">
+<table class="table table-bordered table-striped">
 
 <thead>
 <tr>
@@ -243,43 +217,26 @@ if ($rennID > 0) {
 <?php foreach ($ergebnisse as $row): ?>
 
 <?php
-
 $class = '';
-
-if ($row['Pos'] == 1) {
-    $class = 'pos1';
-} elseif ($row['Pos'] == 2) {
-    $class = 'pos2';
-} elseif ($row['Pos'] == 3) {
-    $class = 'pos3';
-}
-
+if ($row['Pos'] == 1) $class = 'pos1';
+elseif ($row['Pos'] == 2) $class = 'pos2';
+elseif ($row['Pos'] == 3) $class = 'pos3';
 ?>
 
 <tr class="<?= $class ?>">
 
     <td><?= $row['Pos'] ?></td>
 
-    <td>
-        <?= htmlspecialchars(
-            $row['Vorname'] . ' ' . $row['Nachname']
-        ) ?>
-    </td>
+    <td><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
 
-    <td>
-        <?= htmlspecialchars($row['Name'] ?? '-') ?>
-    </td>
+    <td><?= htmlspecialchars($row['Name'] ?? '-') ?></td>
 
     <td><?= $row['Punkte'] ?></td>
 
     <td>
-        <?php
-        if ($row['Ausfall']) {
-            echo 'DNF';
-        } else {
-            echo htmlspecialchars($row['Zeit']);
-        }
-        ?>
+        <?= $row['Ausfall']
+            ? 'DNF'
+            : formatZeit($row['Zeit']) ?>
     </td>
 
 </tr>
