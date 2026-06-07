@@ -101,8 +101,13 @@ if (!$res) {
       <td><?= htmlspecialchars($row['RennZeit']) ?></td>
       <td>
         <a href="rennen_edit.php?id=<?= $row['RennID'] ?>"
-           class="btn btn-sm btn-primary">
-           Bearbeiten
+        class="btn btn-sm btn-primary">
+            Bearbeiten
+        </a>
+
+        <a href="rennzeiten_edit.php?rennen=<?= $row['RennID'] ?>"
+        class="btn btn-sm btn-warning">
+            Ergebnisse
         </a>
       </td>
     </tr>
