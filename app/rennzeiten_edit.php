@@ -5,7 +5,7 @@ ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 /**
- * Fahrer
+ * Fahrer laden
  */
 $fahrer = [];
 $res = $mysqli->query("
@@ -42,7 +42,7 @@ if ($rennID) {
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Live Rennergebnisse Editor</title>
+<title>Rennergebnisse Editor</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
@@ -51,12 +51,13 @@ if ($rennID) {
 .select2-container { width: 100% !important; }
 td { vertical-align: middle; }
 .badge { font-size: 13px; }
+small { font-size: 11px; }
 </style>
 </head>
 
 <body class="container mt-4">
 
-<h2 class="mb-4">Live Rennergebnisse</h2>
+<h2 class="mb-4">Rennergebnisse</h2>
 
 <form method="post" action="rennzeiten_save.php">
 
@@ -67,9 +68,15 @@ td { vertical-align: middle; }
 <thead class="table-dark">
 <tr>
     <th>Fahrer</th>
-    <th>Rennzeit (cs)</th>
+
+    <th>
+        Rennzeit<br>
+        <small class="text-light">MM:SS:MI (empfohlen)</small>
+    </th>
+
     <th>Reifen</th>
     <th>DNF</th>
+
     <th>Gesamtzeit</th>
     <th>Pos</th>
     <th>Punkte</th>
@@ -79,7 +86,7 @@ td { vertical-align: middle; }
 
 <tbody>
 
-<?php foreach ($existing as $i => $e): ?>
+<?php foreach ($existing as $e): ?>
 
 <tr class="race-row">
 
@@ -95,12 +102,21 @@ td { vertical-align: middle; }
         </select>
     </td>
 
-    <td><input class="form-control time-input" value="<?= $e['Zeit'] ?>"></td>
+    <td>
+        <input class="form-control time-input"
+               placeholder="01:23:45"
+               value="<?= htmlspecialchars($e['Zeit']) ?>">
+    </td>
 
-    <td><input class="form-control tire-input" value="<?= $e['Reifen'] ?>"></td>
+    <td>
+        <input class="form-control tire-input"
+               value="<?= htmlspecialchars($e['Reifen']) ?>">
+    </td>
 
     <td class="text-center">
-        <input type="checkbox" class="dnf-input" <?= $e['Ausfall'] ? 'checked' : '' ?>>
+        <input type="checkbox"
+               class="dnf-input"
+               <?= !empty($e['Ausfall']) ? 'checked' : '' ?>>
     </td>
 
     <td class="gesamtzeit"><span class="badge bg-dark">-</span></td>
@@ -133,13 +149,35 @@ td { vertical-align: middle; }
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
+const fahrerData = <?= json_encode($fahrer) ?>;
 const punkteSchema = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
 
-function calcGesamtzeit(time, tires, dnf) {
+function parseTimeToCs(input) {
+    if (!input) return 0;
+
+    input = input.toString().trim();
+
+    let m = input.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+    if (m) {
+        return (parseInt(m[1]) * 6000) +
+               (parseInt(m[2]) * 100) +
+               parseInt(m[3]);
+    }
+
+    if (/^\d+$/.test(input)) {
+        return parseInt(input);
+    }
+
+    return 0;
+}
+
+function calcGesamtzeit(timeCs, tires, dnf) {
     if (dnf) return Infinity;
-    time = parseInt(time) || 0;
-    tires = parseInt(tires) || 0;
-    return time + (tires * 100);
+
+    timeCs = parseInt(timeCs) || 0;
+    tires  = parseInt(tires) || 0;
+
+    return timeCs + (tires * 100);
 }
 
 function formatZeit(cs) {
@@ -147,9 +185,9 @@ function formatZeit(cs) {
 
     let min = Math.floor(cs / 6000);
     let sec = Math.floor((cs % 6000) / 100);
-    let centi = cs % 100;
+    let mi  = cs % 100;
 
-    return `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')},${String(centi).padStart(2,'0')}`;
+    return `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
 }
 
 function updateRanking() {
@@ -164,12 +202,10 @@ function updateRanking() {
         let tires = row.find('.tire-input').val();
         let dnf = row.find('.dnf-input').is(':checked');
 
-        let total = calcGesamtzeit(time, tires, dnf);
+        let timeCs = parseTimeToCs(time);
+        let total = calcGesamtzeit(timeCs, tires, dnf);
 
-        rows.push({
-            el: row,
-            total: total
-        });
+        rows.push({ el: row, total });
     });
 
     rows.sort((a,b) => a.total - b.total);
@@ -193,22 +229,30 @@ function initSelect2() {
 }
 
 function newRow() {
+
+    let options = fahrerData.map(f =>
+        `<option value="${f.ID}">
+            ${f.Nachname} ${f.Vorname}
+        </option>`
+    ).join('');
+
     return `
 <tr class="race-row">
 
     <td>
         <select class="form-select driver-select">
             <option value="">-- Fahrer --</option>
-            <?php foreach ($fahrer as $f): ?>
-                <option value="<?= $f['ID'] ?>">
-                    <?= htmlspecialchars($f['Nachname'] . ' ' . $f['Vorname']) ?>
-                </option>
-            <?php endforeach; ?>
+            ${options}
         </select>
     </td>
 
-    <td><input class="form-control time-input" value="0"></td>
-    <td><input class="form-control tire-input" value="0"></td>
+    <td>
+        <input class="form-control time-input" placeholder="01:23:45">
+    </td>
+
+    <td>
+        <input class="form-control tire-input" value="0">
+    </td>
 
     <td class="text-center">
         <input type="checkbox" class="dnf-input">
@@ -225,7 +269,7 @@ function newRow() {
 </tr>`;
 }
 
-$(document).ready(function () {
+$(function () {
 
     initSelect2();
     updateRanking();
@@ -234,7 +278,7 @@ $(document).ready(function () {
         updateRanking();
     });
 
-    $('#addRow').click(function () {
+    $('#addRow').on('click', function () {
         $('#raceTable tbody').append(newRow());
         initSelect2();
         updateRanking();
