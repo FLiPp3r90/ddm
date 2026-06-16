@@ -20,7 +20,7 @@ $sql = "
 
         SUM(z.Punkte) AS Punkte,
 
-        COUNT(*) AS Rennen,
+        COUNT(DISTINCT z.RennID) AS Rennen,
 
         SUM(CASE WHEN z.Pos = 1 THEN 1 ELSE 0 END) AS Siege,
         SUM(CASE WHEN z.Pos = 2 THEN 1 ELSE 0 END) AS Zweite,
@@ -82,6 +82,7 @@ while ($r = $res->fetch_assoc()) {
     <th>Saisons</th>
     <th>Erste Saison</th>
     <th>Letzte Saison</th>
+    <th>Rennen</th>
     <th>1st</th>
     <th>2nd</th>
     <th>3rd</th>
@@ -112,7 +113,7 @@ $pos = 1;
     <td><?= $r['Saisons'] ?></td>
     <td><?= $r['ErsteSaison'] ?></td>
     <td><?= $r['LetzteSaison'] ?></td>
-
+    <td><?= $r['Rennen'] ?></td>
     <td><?= $r['Siege'] ?></td>
     <td><?= $r['Zweite'] ?></td>
     <td><?= $r['Dritte'] ?></td>
