@@ -61,21 +61,6 @@ if (!$res) {
                        class="btn btn-sm btn-primary">
                         Bearbeiten
                     </a>
-
-                    <form method="post"
-                          action="personal_delete.php"
-                          style="display:inline-block"
-                          onsubmit="return confirm('Fahrer wirklich löschen?');">
-
-                        <input type="hidden"
-                               name="id"
-                               value="<?= $row['ID'] ?>">
-
-                        <button type="submit"
-                                class="btn btn-sm btn-danger">
-                            Löschen
-                        </button>
-                    </form>
                 </td>
             </tr>
 
