@@ -4,9 +4,6 @@ require_once __DIR__ . '/database.php';
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-/**
- * Fahrer laden
- */
 $fahrer = [];
 $res = $mysqli->query("
     SELECT ID, Vorname, Nachname
@@ -20,9 +17,6 @@ while ($row = $res->fetch_assoc()) {
 
 $rennID = intval($_GET['rennen'] ?? 0);
 
-/**
- * bestehende Ergebnisse
- */
 $existing = [];
 
 if ($rennID) {
@@ -56,26 +50,23 @@ td { vertical-align: middle; }
 
 <body class="container mt-4">
 
-<h2 class="mb-4">Rennergebnisse</h2>
+<h2>Rennergebnisse</h2>
 
-<form method="post" action="rennzeiten_save.php">
+<form method="post" action="rennzeiten_save.php" id="raceForm">
 
 <input type="hidden" name="rennen" value="<?= $rennID ?>">
 
-<!-- 🔥 SORTIER BUTTON -->
-<button type="button" class="btn btn-primary mb-3" id="sortBtn">
-    Ergebnisse sortieren
-</button>
+<button type="button" class="btn btn-primary mb-3" id="sortBtn">Sortieren</button>
 
 <table class="table table-bordered table-striped" id="raceTable">
 
 <thead class="table-dark">
 <tr>
     <th>Fahrer</th>
-    <th>Rennzeit (MM:SS:MI)</th>
+    <th>Rennzeit</th>
     <th>Reifen</th>
     <th>DNF</th>
-    <th>Gesamtzeit</th>
+    <th>Gesamt</th>
     <th>Pos</th>
     <th>Punkte</th>
     <th></th>
@@ -94,26 +85,17 @@ td { vertical-align: middle; }
             <?php foreach ($fahrer as $f): ?>
                 <option value="<?= $f['ID'] ?>"
                     <?= $f['ID'] == $e['FahrerID'] ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($f['Nachname'] . ' ' . $f['Vorname']) ?>
+                    <?= htmlspecialchars($f['Nachname'].' '.$f['Vorname']) ?>
                 </option>
             <?php endforeach; ?>
         </select>
     </td>
 
-    <td>
-        <input class="form-control time-input"
-               placeholder="01:23:45"
-               value="<?= htmlspecialchars($e['Zeit']) ?>">
-    </td>
-
-    <td>
-        <input class="form-control tire-input"
-               value="<?= htmlspecialchars($e['Reifen']) ?>">
-    </td>
+    <td><input class="form-control time-input" value="<?= htmlspecialchars($e['Zeit']) ?>"></td>
+    <td><input class="form-control tire-input" value="<?= htmlspecialchars($e['Reifen']) ?>"></td>
 
     <td class="text-center">
-        <input type="checkbox" class="dnf-input"
-               <?= !empty($e['Ausfall']) ? 'checked' : '' ?>>
+        <input type="checkbox" class="dnf-input" <?= !empty($e['Ausfall']) ? 'checked' : '' ?>>
     </td>
 
     <td class="gesamtzeit"><span class="badge bg-dark">-</span></td>
@@ -124,21 +106,18 @@ td { vertical-align: middle; }
         <button type="button" class="btn btn-danger btn-sm removeRow">X</button>
     </td>
 
+    <input type="hidden" class="pos-input">
+    <input type="hidden" class="punkte-input">
+
 </tr>
 
 <?php endforeach; ?>
 
 </tbody>
-
 </table>
 
-<button type="button" class="btn btn-secondary mb-3" id="addRow">
-    + Fahrer hinzufügen
-</button>
-
-<button type="submit" class="btn btn-success mb-3">
-    Speichern
-</button>
+<button type="button" class="btn btn-secondary" id="addRow">+ Fahrer</button>
+<button type="submit" class="btn btn-success">Speichern</button>
 
 </form>
 
@@ -149,176 +128,132 @@ td { vertical-align: middle; }
 const fahrerData = <?= json_encode($fahrer) ?>;
 const punkteSchema = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
 
-function parseTimeToCs(input) {
-    if (!input) return 0;
-
-    input = input.toString().trim();
-
-    let m = input.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
-    if (m) {
-        return (parseInt(m[1]) * 6000) +
-               (parseInt(m[2]) * 100) +
-               parseInt(m[3]);
-    }
-
-    if (/^\d+$/.test(input)) return parseInt(input);
-
+function parseTimeToCs(v){
+    if(!v) return 0;
+    let m = v.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+    if(m) return (+m[1]*6000)+(+m[2]*100)+(+m[3]);
+    if(/^\d+$/.test(v)) return parseInt(v);
     return 0;
 }
 
-function calcGesamtzeit(timeCs, tires, dnf) {
-    if (dnf) return Infinity;
-
-    timeCs = parseInt(timeCs) || 0;
-    tires  = parseInt(tires) || 0;
-
-    return timeCs + (tires * 100);
+function calcTotal(cs,tire,dnf){
+    if(dnf) return Infinity;
+    return cs + (tire*100);
 }
 
-function formatZeit(cs) {
-    if (!isFinite(cs)) return 'DNF';
-
-    let min = Math.floor(cs / 6000);
-    let sec = Math.floor((cs % 6000) / 100);
-    let mi  = cs % 100;
-
-    return `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
+function format(cs){
+    if(!isFinite(cs)) return 'DNF';
+    let m=Math.floor(cs/6000);
+    let s=Math.floor((cs%6000)/100);
+    let c=cs%100;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(c).padStart(2,'0')}`;
 }
 
-/**
- * Nur Anzeige berechnen (OHNE SORT)
- */
-function updateRanking() {
+function rebuildIndexes(){
+    $('.race-row').each(function(i){
+        let r=$(this);
 
-    $('.race-row').each(function () {
-
-        let row = $(this);
-
-        let time = row.find('.time-input').val();
-        let tires = row.find('.tire-input').val();
-        let dnf = row.find('.dnf-input').is(':checked');
-
-        let timeCs = parseTimeToCs(time);
-        let total = calcGesamtzeit(timeCs, tires, dnf);
-
-        row.data('total', total);
-        row.find('.gesamtzeit span').text(formatZeit(total));
+        r.find('.driver-select').attr('name',`rows[${i}][fahrer]`);
+        r.find('.time-input').attr('name',`rows[${i}][zeit]`);
+        r.find('.tire-input').attr('name',`rows[${i}][reifen]`);
+        r.find('.dnf-input').attr('name',`rows[${i}][dnf]`);
+        r.find('.pos-input').attr('name',`rows[${i}][pos]`);
+        r.find('.punkte-input').attr('name',`rows[${i}][punkte]`);
     });
 }
 
-/**
- * 🔥 SORTIERUNG nur manuell (Button / Enter)
- */
-function sortTable() {
+function updateRanking(){
 
-    let rows = $('.race-row').get();
+    let rows=[];
 
-    rows.sort((a, b) => {
-        return ($(a).data('total') || 0) - ($(b).data('total') || 0);
+    $('.race-row').each(function(){
+        let r=$(this);
+
+        let time=parseTimeToCs(r.find('.time-input').val());
+        let tire=parseInt(r.find('.tire-input').val())||0;
+        let dnf=r.find('.dnf-input').is(':checked');
+
+        let total=calcTotal(time,tire,dnf);
+
+        rows.push({el:r,total});
     });
 
-    let pos = 1;
+    rows.sort((a,b)=>a.total-b.total);
 
-    $('#raceTable tbody').append(rows);
+    rows.forEach((r,i)=>{
+        let pos=i+1;
+        let pts=punkteSchema[i]??0;
 
-    $('.race-row').each(function () {
+        r.el.find('.gesamtzeit span').text(format(r.total));
+        r.el.find('.pos span').text(pos);
+        r.el.find('.punkte span').text(pts);
 
-        let row = $(this);
-
-        let total = row.data('total');
-        let pts = (pos <= punkteSchema.length) ? punkteSchema[pos - 1] : 0;
-
-        row.find('.pos span').text(pos++);
-        row.find('.punkte span').text(isFinite(total) ? pts : 0);
+        r.el.find('.pos-input').val(pos);
+        r.el.find('.punkte-input').val(pts);
     });
+
+    rebuildIndexes(); // 🔥 WICHTIG
 }
 
-function initSelect2() {
-    $('.driver-select').select2({
-        placeholder: "Fahrer wählen",
-        allowClear: true
-    });
+function initSelect2(){
+    $('.driver-select').select2({placeholder:"Fahrer",allowClear:true});
 }
 
-function newRow() {
+function newRow(){
 
-    let options = fahrerData.map(f =>
-        `<option value="${f.ID}">
-            ${f.Nachname} ${f.Vorname}
-        </option>`
+    let opt=fahrerData.map(f=>
+        `<option value="${f.ID}">${f.Nachname} ${f.Vorname}</option>`
     ).join('');
 
     return `
 <tr class="race-row">
 
-    <td>
-        <select class="form-select driver-select">
-            <option value="">-- Fahrer --</option>
-            ${options}
-        </select>
-    </td>
+<td>
+<select class="form-select driver-select">
+<option value="">-- Fahrer --</option>
+${opt}
+</select>
+</td>
 
-    <td>
-        <input class="form-control time-input" placeholder="01:23:45">
-    </td>
+<td><input class="form-control time-input"></td>
+<td><input class="form-control tire-input" value="0"></td>
 
-    <td>
-        <input class="form-control tire-input" value="0">
-    </td>
+<td class="text-center"><input type="checkbox" class="dnf-input"></td>
 
-    <td class="text-center">
-        <input type="checkbox" class="dnf-input">
-    </td>
+<td class="gesamtzeit"><span class="badge bg-secondary">-</span></td>
+<td class="pos"><span class="badge bg-secondary">-</span></td>
+<td class="punkte"><span class="badge bg-secondary">-</span></td>
 
-    <td class="gesamtzeit"><span class="badge bg-secondary">-</span></td>
-    <td class="pos"><span class="badge bg-secondary">-</span></td>
-    <td class="punkte"><span class="badge bg-secondary">-</span></td>
+<td><button type="button" class="btn btn-danger btn-sm removeRow">X</button></td>
 
-    <td>
-        <button type="button" class="btn btn-danger btn-sm removeRow">X</button>
-    </td>
+<input type="hidden" class="pos-input">
+<input type="hidden" class="punkte-input">
 
 </tr>`;
 }
 
-$(function () {
+$(function(){
 
     initSelect2();
     updateRanking();
 
-    /**
-     * nur rechnen
-     */
-    $(document).on('input change', '.time-input, .tire-input, .dnf-input', function () {
-        updateRanking();
-    });
+    $(document).on('input change','.time-input,.tire-input,.dnf-input',updateRanking);
 
-    /**
-     * SORT BUTTON
-     */
-    $('#sortBtn').on('click', function () {
-        updateRanking();
-        sortTable();
-    });
-
-    /**
-     * ENTER = SORT
-     */
-    $(document).on('keydown', '.time-input, .tire-input', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            updateRanking();
-            sortTable();
-        }
-    });
-
-    $('#addRow').on('click', function () {
+    $('#addRow').click(()=>{
         $('#raceTable tbody').append(newRow());
         initSelect2();
+        updateRanking();
     });
 
-    $(document).on('click', '.removeRow', function () {
+    $('#sortBtn').click(updateRanking);
+
+    $(document).on('click','.removeRow',function(){
         $(this).closest('tr').remove();
+        updateRanking();
+    });
+
+    $('form').on('submit',function(){
+        rebuildIndexes(); // 🔥 garantiert POST korrekt
     });
 });
 </script>
