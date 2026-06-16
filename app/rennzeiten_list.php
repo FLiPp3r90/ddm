@@ -12,7 +12,7 @@ function formatZeit($wert)
     $sec = substr($wert, 2, 2);
     $cs  = substr($wert, 4, 2);
 
-    return $min . ':' . $sec . ',' . $cs;
+    return $min . ':' . $sec . ':' . $cs;
 }
 
 /**
