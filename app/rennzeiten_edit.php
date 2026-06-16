@@ -51,7 +51,6 @@ if ($rennID) {
 .select2-container { width: 100% !important; }
 td { vertical-align: middle; }
 .badge { font-size: 13px; }
-small { font-size: 11px; }
 </style>
 </head>
 
@@ -63,20 +62,19 @@ small { font-size: 11px; }
 
 <input type="hidden" name="rennen" value="<?= $rennID ?>">
 
+<!-- 🔥 SORTIER BUTTON -->
+<button type="button" class="btn btn-primary mb-3" id="sortBtn">
+    Ergebnisse sortieren
+</button>
+
 <table class="table table-bordered table-striped" id="raceTable">
 
 <thead class="table-dark">
 <tr>
     <th>Fahrer</th>
-
-    <th>
-        Rennzeit<br>
-        <small class="text-light">MM:SS:MI (empfohlen)</small>
-    </th>
-
+    <th>Rennzeit (MM:SS:MI)</th>
     <th>Reifen</th>
     <th>DNF</th>
-
     <th>Gesamtzeit</th>
     <th>Pos</th>
     <th>Punkte</th>
@@ -114,8 +112,7 @@ small { font-size: 11px; }
     </td>
 
     <td class="text-center">
-        <input type="checkbox"
-               class="dnf-input"
+        <input type="checkbox" class="dnf-input"
                <?= !empty($e['Ausfall']) ? 'checked' : '' ?>>
     </td>
 
@@ -164,9 +161,7 @@ function parseTimeToCs(input) {
                parseInt(m[3]);
     }
 
-    if (/^\d+$/.test(input)) {
-        return parseInt(input);
-    }
+    if (/^\d+$/.test(input)) return parseInt(input);
 
     return 0;
 }
@@ -190,9 +185,10 @@ function formatZeit(cs) {
     return `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
 }
 
+/**
+ * Nur Anzeige berechnen (OHNE SORT)
+ */
 function updateRanking() {
-
-    let rows = [];
 
     $('.race-row').each(function () {
 
@@ -205,19 +201,35 @@ function updateRanking() {
         let timeCs = parseTimeToCs(time);
         let total = calcGesamtzeit(timeCs, tires, dnf);
 
-        rows.push({ el: row, total });
+        row.data('total', total);
+        row.find('.gesamtzeit span').text(formatZeit(total));
+    });
+}
+
+/**
+ * 🔥 SORTIERUNG nur manuell (Button / Enter)
+ */
+function sortTable() {
+
+    let rows = $('.race-row').get();
+
+    rows.sort((a, b) => {
+        return ($(a).data('total') || 0) - ($(b).data('total') || 0);
     });
 
-    rows.sort((a,b) => a.total - b.total);
+    let pos = 1;
 
-    rows.forEach((r, i) => {
+    $('#raceTable tbody').append(rows);
 
-        let pos = i + 1;
-        let pts = punkteSchema[i] ?? 0;
+    $('.race-row').each(function () {
 
-        r.el.find('.gesamtzeit span').text(formatZeit(r.total));
-        r.el.find('.pos span').text(pos);
-        r.el.find('.punkte span').text(pts);
+        let row = $(this);
+
+        let total = row.data('total');
+        let pts = (pos <= punkteSchema.length) ? punkteSchema[pos - 1] : 0;
+
+        row.find('.pos span').text(pos++);
+        row.find('.punkte span').text(isFinite(total) ? pts : 0);
     });
 }
 
@@ -274,19 +286,39 @@ $(function () {
     initSelect2();
     updateRanking();
 
+    /**
+     * nur rechnen
+     */
     $(document).on('input change', '.time-input, .tire-input, .dnf-input', function () {
         updateRanking();
+    });
+
+    /**
+     * SORT BUTTON
+     */
+    $('#sortBtn').on('click', function () {
+        updateRanking();
+        sortTable();
+    });
+
+    /**
+     * ENTER = SORT
+     */
+    $(document).on('keydown', '.time-input, .tire-input', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            updateRanking();
+            sortTable();
+        }
     });
 
     $('#addRow').on('click', function () {
         $('#raceTable tbody').append(newRow());
         initSelect2();
-        updateRanking();
     });
 
     $(document).on('click', '.removeRow', function () {
         $(this).closest('tr').remove();
-        updateRanking();
     });
 });
 </script>
