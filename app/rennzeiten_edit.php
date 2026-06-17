@@ -57,6 +57,20 @@ function formatZeit($value) {
     return $min . ":" . $sec . ":" . $mi;
 }
 
+function parseZeit($input) {
+
+    // Erwartet MM:SS:MI
+    $parts = explode(':', $input);
+
+    if (count($parts) !== 3) return 0;
+
+    $min = str_pad((int)$parts[0], 2, "0", STR_PAD_LEFT);
+    $sec = str_pad((int)$parts[1], 2, "0", STR_PAD_LEFT);
+    $mi  = str_pad((int)$parts[2], 2, "0", STR_PAD_LEFT);
+
+    return (int)($min . $sec . $mi);
+}
+
 
 /** SAVE */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -70,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($fahrerIDs as $i => $fahrerIDRaw) {
 
         $fahrerID = intval($fahrerIDRaw);
-        $zeit     = intval($zeiten[$i] ?? 0);
+        $zeit = parseZeit($zeiten[$i] ?? '00:00:00');
         $reifenW  = intval($reifen[$i] ?? 0);
 
         if ($fahrerID <= 0) continue;
@@ -213,7 +227,7 @@ function addFahrer() {
 
         <div class="col-md-2">
             <input type="text" name="Zeit[]" class="form-control"
-                   placeholder="MMSSMI" pattern="[0-9]{5,6}" required>
+                placeholder="MM:SS:MI" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" required>
         </div>
 
         <div class="col-md-2">
