@@ -138,21 +138,25 @@ usort($data, function($a,$b){
 /* Punkte */
 $points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
 
-$pos = 1;
-$realPos = 1;
-$last = null;
+$pos = 0;
+$realPos = 0;
+$lastTime = null;
 
 foreach ($data as &$r) {
 
-    if ($last !== null && $r['gzeit'] !== $last) {
+    $pos++;
+
+    // neue Zeitgruppe → neue Position
+    if ($lastTime === null || $r['gzeit'] !== $lastTime) {
         $realPos = $pos;
     }
 
     $r['pos'] = $realPos;
-    $r['punkte'] = $points[$realPos] ?? 0;
 
-    $last = $r['gzeit'];
-    $pos++;
+    // 🔥 WICHTIG: Punkte direkt über Index der Rennposition
+    $r['punkte'] = $points[$realPos - 1] ?? 0;
+
+    $lastTime = $r['gzeit'];
 }
 unset($r);
 
