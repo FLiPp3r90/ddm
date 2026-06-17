@@ -285,7 +285,7 @@ window.onload = function () {
             <th>Pos</th>
             <th>Fahrer</th>
             <th>Zeit</th>
-            <th>GZeit</th>
+            <th>Gesamtzeit</th>
             <th>Reifen</th>
             <th>Punkte</th>
         </tr>
