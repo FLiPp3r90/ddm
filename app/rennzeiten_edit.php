@@ -4,12 +4,35 @@ require_once __DIR__ . '/database.php';
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
-$rennenID = intval($_GET['rennen'] ?? 0);
-if ($rennenID <= 0) {
-    die("Ungültiges Rennen");
+$rennenID = (int)($_GET['rennen'] ?? 0);
+if ($rennenID <= 0) die("Ungültiges Rennen");
+
+
+/* =========================================================
+   HELPERS
+========================================================= */
+
+function formatZeit($v): string {
+    $v = str_pad((string)$v, 6, "0", STR_PAD_LEFT);
+    return substr($v,0,2).":" . substr($v,2,2).":" . substr($v,4,2);
 }
 
-/** Rennen */
+function parseZeit($input): int {
+    $p = explode(":", $input);
+    if (count($p) !== 3) return 0;
+
+    return (int)(
+        str_pad($p[0],2,"0",STR_PAD_LEFT) .
+        str_pad($p[1],2,"0",STR_PAD_LEFT) .
+        str_pad($p[2],2,"0",STR_PAD_LEFT)
+    );
+}
+
+
+/* =========================================================
+   RENNEN
+========================================================= */
+
 $stmt = $mysqli->prepare("
     SELECT r.*, o.RoName
     FROM rennen r
@@ -21,164 +44,132 @@ $stmt->execute();
 $rennen = $stmt->get_result()->fetch_assoc();
 
 
-/** Fahrer */
-$fahrerRes = $mysqli->query("
+/* =========================================================
+   FAHRERLISTE
+========================================================= */
+
+$fahrerListe = $mysqli->query("
     SELECT ID, Vorname, Nachname
     FROM personal
     ORDER BY Nachname
-");
-
-$fahrerListe = [];
-while ($f = $fahrerRes->fetch_assoc()) {
-    $fahrerListe[] = $f;
-}
+")->fetch_all(MYSQLI_ASSOC);
 
 
-/** bereits genutzte Fahrer */
-$existingRes = $mysqli->query("
-    SELECT FahrerID
-    FROM rennzeiten
-    WHERE RennID = $rennenID
-");
-
-$usedFahrer = [];
-while ($r = $existingRes->fetch_assoc()) {
-    $usedFahrer[] = (int)$r['FahrerID'];
-}
-
-
-/** =========================
- *  ZEIT FUNKTIONEN
- *  ========================= */
-
-function formatZeit($value) {
-    $value = str_pad((string)$value, 6, "0", STR_PAD_LEFT);
-    $min = substr($value, 0, 2);
-    $sec = substr($value, 2, 2);
-    $mi  = substr($value, 4, 2);
-    return $min . ":" . $sec . ":" . $mi;
-}
-
-function parseZeit($input) {
-    $parts = explode(':', $input);
-    if (count($parts) !== 3) return 0;
-
-    $min = str_pad((int)$parts[0], 2, "0", STR_PAD_LEFT);
-    $sec = str_pad((int)$parts[1], 2, "0", STR_PAD_LEFT);
-    $mi  = str_pad((int)$parts[2], 2, "0", STR_PAD_LEFT);
-
-    return (int)($min . $sec . $mi);
-}
-
-
-/** =========================
- *  SAVE
- *  ========================= */
+/* =========================================================
+   SAVE LOGIK
+========================================================= */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $fahrerIDs = $_POST['FahrerID'] ?? [];
-    $zeiten    = $_POST['Zeit'] ?? [];
-    $reifen    = $_POST['Reifen'] ?? [];
-
-    $fahrerDaten = [];
-
-    foreach ($fahrerIDs as $i => $fahrerIDRaw) {
-
-        $fahrerID = intval($fahrerIDRaw);
-        $zeit     = parseZeit($zeiten[$i] ?? '00:00:00');
-        $reifenW  = intval($reifen[$i] ?? 0);
-
-        if ($fahrerID <= 0) continue;
-
-        /** Verein holen */
-        $vstmt = $mysqli->prepare("SELECT VID FROM personal WHERE ID = ?");
-        $vstmt->bind_param("i", $fahrerID);
-        $vstmt->execute();
-        $vereinID = $vstmt->get_result()->fetch_assoc()['VID'] ?? 0;
-
-        /** GZeit */
-        $gzeit = (int)$zeit + ((int)$reifenW * 100);
-
-        $fahrerDaten[] = [
-            'fahrerID' => $fahrerID,
-            'vereinID' => $vereinID,
-            'zeit'     => $zeit,
-            'gzeit'    => $gzeit,
-            'reifen'   => $reifenW
-        ];
-    }
-
-    /** Sortierung nach GZeit */
-    usort($fahrerDaten, function($a, $b) {
-        return $a['gzeit'] <=> $b['gzeit'];
-    });
-
-    $punkteMap = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
-
-    $stmt = $mysqli->prepare("
+    $stmtIns = $mysqli->prepare("
         INSERT INTO rennzeiten
-        (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (RennID, FahrerID, VereinID, Zeit, Reifen)
+        VALUES (?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
-            VereinID = VALUES(VereinID),
-            Zeit      = VALUES(Zeit),
-            GZeit     = VALUES(GZeit),
-            Reifen    = VALUES(Reifen),
-            Pos       = VALUES(Pos),
-            Punkte    = VALUES(Punkte)
+            Zeit = VALUES(Zeit),
+            Reifen = VALUES(Reifen),
+            VereinID = VALUES(VereinID)
     ");
 
-    $pos = 1;
+    foreach ($_POST['FahrerID'] ?? [] as $i => $fidRaw) {
 
-    foreach ($fahrerDaten as $i => $d) {
+        $fid = (int)$fidRaw;
+        if ($fid <= 0) continue;
 
-        $punkte = $punkteMap[$i] ?? 0;
+        $zeit = parseZeit($_POST['Zeit'][$i] ?? '00:00:00');
+        $reifen = (int)($_POST['Reifen'][$i] ?? 0);
 
-        $stmt->bind_param(
-            "iiiiiiii",
+        // Verein holen
+        $v = $mysqli->prepare("SELECT VID FROM personal WHERE ID=?");
+        $v->bind_param("i", $fid);
+        $v->execute();
+        $vid = $v->get_result()->fetch_assoc()['VID'] ?? 0;
+
+        $stmtIns->bind_param(
+            "iiiii",
             $rennenID,
-            $d['fahrerID'],
-            $d['vereinID'],
-            $d['zeit'],
-            $d['gzeit'],
-            $d['reifen'],
-            $pos,
-            $punkte
+            $fid,
+            $vid,
+            $zeit,
+            $reifen
         );
 
-        $stmt->execute();
-        $pos++;
+        $stmtIns->execute();
     }
 
-    header("Location: rennzeiten_edit.php?rennen=" . $rennenID);
+    header("Location: rennzeiten_edit.php?rennen=".$rennenID);
     exit;
 }
 
 
-/** =========================
- *  ANZEIGE (FIX: POS korrekt berechnet)
- *  ========================= */
+/* =========================================================
+   DATEN LADEN
+========================================================= */
 
-$stmt = $mysqli->prepare("
+$res = $mysqli->prepare("
     SELECT rz.*, p.Vorname, p.Nachname
     FROM rennzeiten rz
-    LEFT JOIN personal p ON rz.FahrerID = p.ID
+    LEFT JOIN personal p ON p.ID = rz.FahrerID
     WHERE rz.RennID = ?
 ");
-$stmt->bind_param("i", $rennenID);
-$stmt->execute();
-$res = $stmt->get_result();
+$res->bind_param("i", $rennenID);
+$res->execute();
 
-$data = [];
-while ($row = $res->fetch_assoc()) {
-    $data[] = $row;
+$data = $res->get_result()->fetch_all(MYSQLI_ASSOC);
+
+
+/* =========================================================
+   RANKING ENGINE (WICHTIG)
+========================================================= */
+
+foreach ($data as &$r) {
+    $r['gzeit'] = (int)$r['Zeit'] + ((int)$r['Reifen'] * 100);
+}
+unset($r);
+
+/* SORTIERUNG */
+usort($data, function($a,$b){
+    if ($a['gzeit'] === $b['gzeit']) {
+        return $a['FahrerID'] <=> $b['FahrerID'];
+    }
+    return $a['gzeit'] <=> $b['gzeit'];
+});
+
+/* Punkte */
+$points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
+
+$pos = 1;
+$realPos = 1;
+$last = null;
+
+foreach ($data as &$r) {
+
+    if ($last !== null && $r['gzeit'] !== $last) {
+        $realPos = $pos;
+    }
+
+    $r['pos'] = $realPos;
+    $r['punkte'] = $points[$realPos] ?? 0;
+
+    $last = $r['gzeit'];
+    $pos++;
+}
+unset($r);
+
+
+/* =========================================================
+   USED FAHRER (UI LOCK)
+========================================================= */
+
+$usedFahrer = [];
+$tmp = $mysqli->query("
+    SELECT FahrerID FROM rennzeiten WHERE RennID = $rennenID
+");
+
+while ($t = $tmp->fetch_assoc()) {
+    $usedFahrer[] = (int)$t['FahrerID'];
 }
 
-/** 🔥 WICHTIG: Ranking wird IMMER neu berechnet */
-usort($data, function($a, $b) {
-    return (int)$a['GZeit'] <=> (int)$b['GZeit'];
-});
 ?>
 
 <!doctype html>
@@ -198,8 +189,8 @@ function updateFahrerOptions() {
 
     let selected = [...usedFahrer.map(Number)];
 
-    selects.forEach(sel => {
-        if (sel.value) selected.push(Number(sel.value));
+    selects.forEach(s => {
+        if (s.value) selected.push(Number(s.value));
     });
 
     selects.forEach(sel => {
@@ -207,116 +198,100 @@ function updateFahrerOptions() {
         let current = Number(sel.value);
 
         for (let opt of sel.options) {
-
             if (!opt.value) continue;
 
-            let val = Number(opt.value);
+            let v = Number(opt.value);
 
-            opt.disabled =
-                selected.includes(val) &&
-                val !== current;
+            opt.disabled = selected.includes(v) && v !== current;
         }
     });
 }
 
 function addFahrer() {
 
-    const container = document.getElementById("fahrerContainer");
-
-    const html = `
-    <div class="row mb-2 align-items-end">
+    document.getElementById("fahrerContainer").insertAdjacentHTML("beforeend", `
+    <div class="row g-2 mb-2 align-items-end">
 
         <div class="col-md-4">
-            <select name="FahrerID[]" class="form-select"
-                    onchange="updateFahrerOptions()" required>
+            <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()">
                 <option value="">Fahrer wählen</option>
-                <?php foreach ($fahrerListe as $f): ?>
+                <?php foreach($fahrerListe as $f): ?>
                     <option value="<?= $f['ID'] ?>">
-                        <?= htmlspecialchars($f['Nachname'] . ', ' . $f['Vorname']) ?>
+                        <?= htmlspecialchars($f['Nachname']." ".$f['Vorname']) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
         </div>
 
-        <div class="col-md-2">
-            <input type="text" name="Zeit[]" class="form-control"
-                   placeholder="MM:SS:MI" required>
+        <div class="col-md-3">
+            <input name="Zeit[]" class="form-control" placeholder="MM:SS:MI">
         </div>
 
         <div class="col-md-2">
-            <input type="number" name="Reifen[]" class="form-control" placeholder="Reifen">
+            <input name="Reifen[]" type="number" class="form-control" placeholder="Reifen">
         </div>
 
         <div class="col-md-2">
-            <button type="button" class="btn btn-danger"
-                onclick="this.parentElement.parentElement.remove(); updateFahrerOptions();">
+            <button type="button" class="btn btn-danger w-100"
+                onclick="this.closest('.row').remove(); updateFahrerOptions();">
                 Entfernen
             </button>
         </div>
 
-    </div>`;
+    </div>`);
 
-    container.insertAdjacentHTML('beforeend', html);
     updateFahrerOptions();
 }
-
-window.onload = function () {
-    updateFahrerOptions();
-};
 </script>
 
 </head>
 
-<body class="container mt-4">
+<body class="container py-4">
 
-<h2>Ergebnisse</h2>
+<h2 class="mb-3">
+    Ergebnisse: <?= htmlspecialchars($rennen['RoName']) ?>
+</h2>
 
-<hr>
-
-<form method="POST">
+<!-- INPUT -->
+<form method="POST" class="mb-4">
 
     <div id="fahrerContainer"></div>
 
-    <button type="button" class="btn btn-secondary mb-3" onclick="addFahrer()">
+    <button type="button" class="btn btn-secondary mt-2" onclick="addFahrer()">
         + Fahrer hinzufügen
     </button>
 
-    <button type="submit" class="btn btn-success">
+    <button class="btn btn-success mt-2">
         Speichern
     </button>
 
 </form>
 
-<hr>
+<!-- OUTPUT -->
+<table class="table table-striped">
+<thead>
+<tr>
+    <th>Pos</th>
+    <th>Fahrer</th>
+    <th>Zeit</th>
+    <th>Gesamt</th>
+    <th>Reifen</th>
+    <th>Punkte</th>
+</tr>
+</thead>
 
-<h4>Ergebnisse</h4>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Pos</th>
-            <th>Fahrer</th>
-            <th>Zeit</th>
-            <th>Gesamtzeit</th>
-            <th>Reifen</th>
-            <th>Punkte</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        <?php $pos = 1; ?>
-        <?php foreach ($data as $row): ?>
-        <tr>
-            <td><?= $pos ?></td>
-            <td><?= htmlspecialchars($row['Nachname'] . ', ' . $row['Vorname']) ?></td>
-            <td><?= formatZeit($row['Zeit']) ?></td>
-            <td><?= formatZeit($row['GZeit']) ?></td>
-            <td><?= $row['Reifen'] ?></td>
-            <td><?= $row['Punkte'] ?></td>
-        </tr>
-        <?php $pos++; ?>
-        <?php endforeach; ?>
-    </tbody>
+<tbody>
+<?php foreach($data as $r): ?>
+<tr>
+    <td><?= $r['pos'] ?></td>
+    <td><?= htmlspecialchars($r['Nachname']." ".$r['Vorname']) ?></td>
+    <td><?= formatZeit($r['Zeit']) ?></td>
+    <td><?= formatZeit($r['gzeit']) ?></td>
+    <td><?= $r['Reifen'] ?></td>
+    <td><?= $r['punkte'] ?></td>
+</tr>
+<?php endforeach; ?>
+</tbody>
 </table>
 
 </body>
