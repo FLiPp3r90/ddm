@@ -46,6 +46,17 @@ while ($r = $existingRes->fetch_assoc()) {
     $usedFahrer[] = (int)$r['FahrerID'];
 }
 
+function formatZeit($value) {
+
+    $value = str_pad((string)$value, 6, "0", STR_PAD_LEFT);
+
+    $min = substr($value, 0, 2);
+    $sec = substr($value, 2, 2);
+    $mi  = substr($value, 4, 2);
+
+    return $min . ":" . $sec . ":" . $mi;
+}
+
 
 /** SAVE */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -271,8 +282,8 @@ window.onload = function () {
         <tr>
             <td><?= $row['Pos'] ?></td>
             <td><?= htmlspecialchars($row['Nachname'] . ', ' . $row['Vorname']) ?></td>
-            <td><?= $row['Zeit'] ?></td>
-            <td><?= $row['GZeit'] ?></td>
+            <td><?= formatZeit($row['Zeit']) ?></td>
+            <td><?= formatZeit($row['GZeit']) ?></td>
             <td><?= $row['Reifen'] ?></td>
             <td><?= $row['Punkte'] ?></td>
         </tr>
