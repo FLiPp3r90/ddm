@@ -94,12 +94,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     /* SORTIERUNG */
-    usort($data, function($a,$b){
+    usort($data, function($a, $b) {
         if ($a['gzeit'] === $b['gzeit']) {
-            return $a['fid'] <=> $b['fid'];
+            return $a['fid'] <=> $b['fid']; // stabile Tie-Breaker
         }
         return $a['gzeit'] <=> $b['gzeit'];
     });
+
+    $points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
+
+    $pos = 0;
+
+    foreach ($data as &$r) {
+        $pos++;
+
+        $r['pos'] = $pos;
+        $r['punkte'] = $points[$pos - 1] ?? 0;
+    }
+    unset($r);
 
     /* PUNKTE */
     $points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
