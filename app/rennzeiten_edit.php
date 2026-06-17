@@ -7,6 +7,11 @@ error_reporting(E_ALL);
 $rennenID = (int)($_GET['rennen'] ?? 0);
 if ($rennenID <= 0) die("Ungültiges Rennen");
 
+
+/* =========================================================
+   DELETE
+========================================================= */
+
 if (isset($_POST['delete_id'])) {
 
     $deleteId = (int)$_POST['delete_id'];
@@ -72,7 +77,7 @@ $fahrerListe = $mysqli->query("
 
 
 /* =========================================================
-   SAVE LOGIK (HIER PASSIERT ALLES RICHTIG)
+   SAVE
 ========================================================= */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -91,13 +96,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $zeit = parseZeit($zeiten[$i] ?? '00:00:00');
         $reifen = (int)($reifenArr[$i] ?? 0);
 
-        // Verein holen
         $v = $mysqli->prepare("SELECT VID FROM personal WHERE ID=?");
         $v->bind_param("i", $fid);
         $v->execute();
         $vid = $v->get_result()->fetch_assoc()['VID'] ?? 0;
 
-        // Gesamtzeit
         $gzeit = $zeit + ($reifen * 100);
 
         $data[] = [
@@ -112,42 +115,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     /* SORTIERUNG */
     usort($data, function($a, $b) {
         if ($a['gzeit'] === $b['gzeit']) {
-            return $a['fid'] <=> $b['fid']; // stabile Tie-Breaker
+            return $a['fid'] <=> $b['fid'];
         }
         return $a['gzeit'] <=> $b['gzeit'];
     });
 
+    /* POSITIONEN */
     $points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
 
     $pos = 0;
 
     foreach ($data as &$r) {
         $pos++;
-
         $r['pos'] = $pos;
         $r['punkte'] = $points[$pos - 1] ?? 0;
-    }
-    unset($r);
-
-    /* PUNKTE */
-    $points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
-
-    $pos = 0;
-    $realPos = 0;
-    $last = null;
-
-    foreach ($data as &$r) {
-
-        $pos++;
-
-        if ($last === null || $r['gzeit'] !== $last) {
-            $realPos = $pos;
-        }
-
-        $r['pos'] = $realPos;
-        $r['punkte'] = $points[$realPos - 1] ?? 0;
-
-        $last = $r['gzeit'];
     }
     unset($r);
 
@@ -188,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 /* =========================================================
-   DATEN LADEN (OHNE RECHNUNG!)
+   LOAD (WICHTIG: NACH ZEIT SORTIEREN)
 ========================================================= */
 
 $res = $mysqli->prepare("
@@ -196,12 +177,24 @@ $res = $mysqli->prepare("
     FROM rennzeiten rz
     LEFT JOIN personal p ON p.ID = rz.FahrerID
     WHERE rz.RennID = ?
-    ORDER BY rz.Pos ASC
+    ORDER BY rz.GZeit ASC
 ");
 $res->bind_param("i", $rennenID);
 $res->execute();
 
 $data = $res->get_result()->fetch_all(MYSQLI_ASSOC);
+
+
+/* =========================================================
+   LIVE POSITIONEN FÜR ANZEIGE
+========================================================= */
+
+$pos = 0;
+foreach ($data as &$r) {
+    $pos++;
+    $r['pos'] = $pos;
+}
+unset($r);
 
 
 /* =========================================================
@@ -329,20 +322,18 @@ function addFahrer() {
 <tbody>
 <?php foreach($data as $r): ?>
 <tr>
-    <td><?= $r['Pos'] ?></td>
+    <td><?= $r['pos'] ?></td>
     <td><?= htmlspecialchars($r['Nachname']." ".$r['Vorname']) ?></td>
     <td><?= formatZeit($r['Zeit']) ?></td>
     <td><?= formatZeit($r['GZeit']) ?></td>
     <td><?= $r['Reifen'] ?></td>
     <td><?= $r['Punkte'] ?></td>
-<td>
-    <form method="POST" onsubmit="return confirm('Eintrag wirklich löschen?');">
-        <input type="hidden" name="delete_id" value="<?= $r['FahrerID'] ?>">
-        <button class="btn btn-danger btn-sm">
-            Löschen
-        </button>
-    </form>
-</td>
+    <td>
+        <form method="POST" onsubmit="return confirm('Eintrag wirklich löschen?');">
+            <input type="hidden" name="delete_id" value="<?= $r['FahrerID'] ?>">
+            <button class="btn btn-danger btn-sm">Löschen</button>
+        </form>
+    </td>
 </tr>
 <?php endforeach; ?>
 </tbody>
