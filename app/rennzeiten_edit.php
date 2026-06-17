@@ -7,6 +7,22 @@ error_reporting(E_ALL);
 $rennenID = (int)($_GET['rennen'] ?? 0);
 if ($rennenID <= 0) die("Ungültiges Rennen");
 
+if (isset($_POST['delete_id'])) {
+
+    $deleteId = (int)$_POST['delete_id'];
+
+    $stmtDel = $mysqli->prepare("
+        DELETE FROM rennzeiten
+        WHERE RennID = ? AND FahrerID = ?
+    ");
+
+    $stmtDel->bind_param("ii", $rennenID, $deleteId);
+    $stmtDel->execute();
+
+    header("Location: rennzeiten_edit.php?rennen=" . $rennenID);
+    exit;
+}
+
 
 /* =========================================================
    HELPERS
@@ -306,6 +322,7 @@ function addFahrer() {
     <th>Gesamt</th>
     <th>Reifen</th>
     <th>Punkte</th>
+    <th>Aktion</th>
 </tr>
 </thead>
 
@@ -318,6 +335,14 @@ function addFahrer() {
     <td><?= formatZeit($r['GZeit']) ?></td>
     <td><?= $r['Reifen'] ?></td>
     <td><?= $r['Punkte'] ?></td>
+<td>
+    <form method="POST" onsubmit="return confirm('Eintrag wirklich löschen?');">
+        <input type="hidden" name="delete_id" value="<?= $r['FahrerID'] ?>">
+        <button class="btn btn-danger btn-sm">
+            Löschen
+        </button>
+    </form>
+</td>
 </tr>
 <?php endforeach; ?>
 </tbody>
