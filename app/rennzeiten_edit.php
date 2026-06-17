@@ -52,18 +52,14 @@ while ($r = $existingRes->fetch_assoc()) {
  *  ========================= */
 
 function formatZeit($value) {
-
     $value = str_pad((string)$value, 6, "0", STR_PAD_LEFT);
-
     $min = substr($value, 0, 2);
     $sec = substr($value, 2, 2);
     $mi  = substr($value, 4, 2);
-
     return $min . ":" . $sec . ":" . $mi;
 }
 
 function parseZeit($input) {
-
     $parts = explode(':', $input);
     if (count($parts) !== 3) return 0;
 
@@ -101,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $vstmt->execute();
         $vereinID = $vstmt->get_result()->fetch_assoc()['VID'] ?? 0;
 
-        /** GZeit (numerisch korrekt) */
+        /** GZeit */
         $gzeit = (int)$zeit + ((int)$reifenW * 100);
 
         $fahrerDaten[] = [
@@ -115,11 +111,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     /** Sortierung nach GZeit */
     usort($fahrerDaten, function($a, $b) {
-
-        if ($a['gzeit'] == $b['gzeit']) {
-            return $a['fahrerID'] <=> $b['fahrerID'];
-        }
-
         return $a['gzeit'] <=> $b['gzeit'];
     });
 
@@ -138,7 +129,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Punkte    = VALUES(Punkte)
     ");
 
-    /** 🔥 FIX: Pos sauber durchnummerieren */
     $pos = 1;
 
     foreach ($fahrerDaten as $i => $d) {
@@ -167,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 /** =========================
- *  ANZEIGE
+ *  ANZEIGE (FIX: POS korrekt berechnet)
  *  ========================= */
 
 $stmt = $mysqli->prepare("
@@ -175,11 +165,20 @@ $stmt = $mysqli->prepare("
     FROM rennzeiten rz
     LEFT JOIN personal p ON rz.FahrerID = p.ID
     WHERE rz.RennID = ?
-    ORDER BY CAST(rz.GZeit AS UNSIGNED) ASC, rz.FahrerID ASC
 ");
 $stmt->bind_param("i", $rennenID);
 $stmt->execute();
-$ergebnisseRes = $stmt->get_result();
+$res = $stmt->get_result();
+
+$data = [];
+while ($row = $res->fetch_assoc()) {
+    $data[] = $row;
+}
+
+/** 🔥 WICHTIG: Ranking wird IMMER neu berechnet */
+usort($data, function($a, $b) {
+    return (int)$a['GZeit'] <=> (int)$b['GZeit'];
+});
 ?>
 
 <!doctype html>
@@ -241,7 +240,7 @@ function addFahrer() {
 
         <div class="col-md-2">
             <input type="text" name="Zeit[]" class="form-control"
-                   placeholder="MM:SS:MI" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" required>
+                   placeholder="MM:SS:MI" required>
         </div>
 
         <div class="col-md-2">
@@ -305,16 +304,18 @@ window.onload = function () {
     </thead>
 
     <tbody>
-        <?php while ($row = $ergebnisseRes->fetch_assoc()): ?>
+        <?php $pos = 1; ?>
+        <?php foreach ($data as $row): ?>
         <tr>
-            <td><?= $row['Pos'] ?></td>
+            <td><?= $pos ?></td>
             <td><?= htmlspecialchars($row['Nachname'] . ', ' . $row['Vorname']) ?></td>
             <td><?= formatZeit($row['Zeit']) ?></td>
             <td><?= formatZeit($row['GZeit']) ?></td>
             <td><?= $row['Reifen'] ?></td>
             <td><?= $row['Punkte'] ?></td>
         </tr>
-        <?php endwhile; ?>
+        <?php $pos++; ?>
+        <?php endforeach; ?>
     </tbody>
 </table>
 
