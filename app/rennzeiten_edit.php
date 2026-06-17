@@ -34,7 +34,7 @@ while ($f = $fahrerRes->fetch_assoc()) {
 }
 
 
-/** 🔥 FIX: bereits genutzte Fahrer laden */
+/** bereits genutzte Fahrer */
 $existingRes = $mysqli->query("
     SELECT FahrerID
     FROM rennzeiten
@@ -45,6 +45,11 @@ $usedFahrer = [];
 while ($r = $existingRes->fetch_assoc()) {
     $usedFahrer[] = (int)$r['FahrerID'];
 }
+
+
+/** =========================
+ *  ZEIT FUNKTIONEN
+ *  ========================= */
 
 function formatZeit($value) {
 
@@ -59,9 +64,7 @@ function formatZeit($value) {
 
 function parseZeit($input) {
 
-    // Erwartet MM:SS:MI
     $parts = explode(':', $input);
-
     if (count($parts) !== 3) return 0;
 
     $min = str_pad((int)$parts[0], 2, "0", STR_PAD_LEFT);
@@ -72,7 +75,10 @@ function parseZeit($input) {
 }
 
 
-/** SAVE */
+/** =========================
+ *  SAVE
+ *  ========================= */
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $fahrerIDs = $_POST['FahrerID'] ?? [];
@@ -84,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($fahrerIDs as $i => $fahrerIDRaw) {
 
         $fahrerID = intval($fahrerIDRaw);
-        $zeit = parseZeit($zeiten[$i] ?? '00:00:00');
+        $zeit     = parseZeit($zeiten[$i] ?? '00:00:00');
         $reifenW  = intval($reifen[$i] ?? 0);
 
         if ($fahrerID <= 0) continue;
@@ -95,8 +101,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $vstmt->execute();
         $vereinID = $vstmt->get_result()->fetch_assoc()['VID'] ?? 0;
 
-        /** GZeit */
-        $gzeit = $zeit + ($reifenW * 100);
+        /** GZeit (numerisch korrekt) */
+        $gzeit = (int)$zeit + ((int)$reifenW * 100);
 
         $fahrerDaten[] = [
             'fahrerID' => $fahrerID,
@@ -107,10 +113,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
     }
 
+    /** Sortierung nach GZeit */
     usort($fahrerDaten, function($a, $b) {
+
         if ($a['gzeit'] == $b['gzeit']) {
             return $a['fahrerID'] <=> $b['fahrerID'];
         }
+
         return $a['gzeit'] <=> $b['gzeit'];
     });
 
@@ -129,9 +138,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Punkte    = VALUES(Punkte)
     ");
 
+    /** 🔥 FIX: Pos sauber durchnummerieren */
+    $pos = 1;
+
     foreach ($fahrerDaten as $i => $d) {
 
-        $pos = $i + 1;
         $punkte = $punkteMap[$i] ?? 0;
 
         $stmt->bind_param(
@@ -147,6 +158,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         $stmt->execute();
+        $pos++;
     }
 
     header("Location: rennzeiten_edit.php?rennen=" . $rennenID);
@@ -154,13 +166,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 
-/** Anzeige */
+/** =========================
+ *  ANZEIGE
+ *  ========================= */
+
 $stmt = $mysqli->prepare("
     SELECT rz.*, p.Vorname, p.Nachname
     FROM rennzeiten rz
     LEFT JOIN personal p ON rz.FahrerID = p.ID
     WHERE rz.RennID = ?
-    ORDER BY rz.GZeit ASC
+    ORDER BY CAST(rz.GZeit AS UNSIGNED) ASC, rz.FahrerID ASC
 ");
 $stmt->bind_param("i", $rennenID);
 $stmt->execute();
@@ -176,7 +191,6 @@ $ergebnisseRes = $stmt->get_result();
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <script>
-/** 🔥 FIX: PHP → JS Übergabe */
 let usedFahrer = <?= json_encode($usedFahrer) ?>;
 
 function updateFahrerOptions() {
@@ -227,7 +241,7 @@ function addFahrer() {
 
         <div class="col-md-2">
             <input type="text" name="Zeit[]" class="form-control"
-                placeholder="MM:SS:MI" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" required>
+                   placeholder="MM:SS:MI" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}" required>
         </div>
 
         <div class="col-md-2">
@@ -244,7 +258,6 @@ function addFahrer() {
     </div>`;
 
     container.insertAdjacentHTML('beforeend', html);
-
     updateFahrerOptions();
 }
 
