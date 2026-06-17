@@ -77,6 +77,23 @@ td { vertical-align: middle; }
 
 <?php foreach ($existing as $e): ?>
 
+<?php
+// -----------------------------
+// SAFE GUARD (FIX DEINER FEHLER)
+// -----------------------------
+if (!$e || !is_array($e)) {
+    continue;
+}
+
+$rawZeit = $e['Zeit'] ?? 0;
+$zeit = str_pad((string)$rawZeit, 6, '0', STR_PAD_LEFT);
+
+$zeitAnzeige =
+    substr($zeit, 0, 2) . ':' .
+    substr($zeit, 2, 2) . ':' .
+    substr($zeit, 4, 2);
+?>
+
 <tr class="race-row">
 
     <td>
@@ -91,11 +108,19 @@ td { vertical-align: middle; }
         </select>
     </td>
 
-    <td><input class="form-control time-input" value="<?= htmlspecialchars($e['Zeit']) ?>"></td>
-    <td><input class="form-control tire-input" value="<?= htmlspecialchars($e['Reifen']) ?>"></td>
+    <td>
+        <input class="form-control time-input"
+               value="<?= htmlspecialchars($zeitAnzeige) ?>">
+    </td>
+
+    <td>
+        <input class="form-control tire-input"
+               value="<?= htmlspecialchars($e['Reifen']) ?>">
+    </td>
 
     <td class="text-center">
-        <input type="checkbox" class="dnf-input" <?= !empty($e['Ausfall']) ? 'checked' : '' ?>>
+        <input type="checkbox" class="dnf-input"
+            <?= !empty($e['Ausfall']) ? 'checked' : '' ?>>
     </td>
 
     <td class="gesamtzeit"><span class="badge bg-dark">-</span></td>
@@ -130,9 +155,12 @@ const punkteSchema = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
 
 function parseTimeToCs(v){
     if(!v) return 0;
+
     let m = v.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
     if(m) return (+m[1]*6000)+(+m[2]*100)+(+m[3]);
+
     if(/^\d+$/.test(v)) return parseInt(v);
+
     return 0;
 }
 
@@ -143,9 +171,11 @@ function calcTotal(cs,tire,dnf){
 
 function format(cs){
     if(!isFinite(cs)) return 'DNF';
+
     let m=Math.floor(cs/6000);
     let s=Math.floor((cs%6000)/100);
     let c=cs%100;
+
     return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(c).padStart(2,'0')}`;
 }
 
@@ -192,7 +222,7 @@ function updateRanking(){
         r.el.find('.punkte-input').val(pts);
     });
 
-    rebuildIndexes(); // 🔥 WICHTIG
+    rebuildIndexes();
 }
 
 function initSelect2(){
@@ -224,6 +254,8 @@ ${opt}
 <td class="pos"><span class="badge bg-secondary">-</span></td>
 <td class="punkte"><span class="badge bg-secondary">-</span></td>
 
+<td>-</td>
+
 <td><button type="button" class="btn btn-danger btn-sm removeRow">X</button></td>
 
 <input type="hidden" class="pos-input">
@@ -253,8 +285,9 @@ $(function(){
     });
 
     $('form').on('submit',function(){
-        rebuildIndexes(); // 🔥 garantiert POST korrekt
+        rebuildIndexes();
     });
+
 });
 </script>
 

@@ -193,7 +193,7 @@ if ($row['Pos'] == 1) $class = 'pos1';
 elseif ($row['Pos'] == 2) $class = 'pos2';
 elseif ($row['Pos'] == 3) $class = 'pos3';
 
-$strafe = $row['Reifen'] * 2;
+$strafe = $row['Reifen'] * 1;
 ?>
 
 <tr class="<?= $class ?>">

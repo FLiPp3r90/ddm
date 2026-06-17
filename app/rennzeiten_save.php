@@ -20,12 +20,22 @@ function parseTimeToCs($t)
 
     $t = trim($t);
 
+    // Format: MM:SS:CS
     if (preg_match('/^(\d{1,2}):(\d{2}):(\d{2})$/', $t, $m)) {
-        return ($m[1] * 6000) + ($m[2] * 100) + $m[3];
+        return ((int)$m[1] * 6000)
+             + ((int)$m[2] * 100)
+             + ((int)$m[3]);
     }
 
-    if (ctype_digit($t)) {
-        return intval($t);
+    // Format: "23142" oder "023142"
+    $digits = preg_replace('/\D/', '', $t);
+
+    if (strlen($digits) <= 6 && strlen($digits) > 0) {
+        $digits = str_pad($digits, 6, '0', STR_PAD_LEFT);
+
+        return ((int)substr($digits, 0, 2) * 6000)
+             + ((int)substr($digits, 2, 2) * 100)
+             + ((int)substr($digits, 4, 2));
     }
 
     return 0;
@@ -108,8 +118,7 @@ try {
                 Reifen,
                 Pos,
                 Punkte,
-                Ausfall,
-                VereinIDSnapshot
+                Ausfall
             )
             VALUES (
                 $vereinID,
@@ -121,8 +130,7 @@ try {
                 $reifen,
                 $pos,
                 $punkte,
-                $dnf,
-                $vereinID
+                $dnf
             )
             ON DUPLICATE KEY UPDATE
                 VereinID = VALUES(VereinID),
@@ -132,8 +140,7 @@ try {
                 Reifen = VALUES(Reifen),
                 Pos = VALUES(Pos),
                 Punkte = VALUES(Punkte),
-                Ausfall = VALUES(Ausfall),
-                VereinIDSnapshot = VALUES(VereinIDSnapshot)
+                Ausfall = VALUES(Ausfall)
         ");
 
         if (!$ok) {
