@@ -9,7 +9,7 @@ if ($rennenID <= 0) {
     die("Ungültiges Rennen");
 }
 
-/** Rennen laden */
+/** Rennen */
 $stmt = $mysqli->prepare("
     SELECT r.*, o.RoName
     FROM rennen r
@@ -20,7 +20,8 @@ $stmt->bind_param("i", $rennenID);
 $stmt->execute();
 $rennen = $stmt->get_result()->fetch_assoc();
 
-/** Fahrer laden */
+
+/** Fahrer */
 $fahrerRes = $mysqli->query("
     SELECT ID, Vorname, Nachname
     FROM personal
@@ -32,7 +33,21 @@ while ($f = $fahrerRes->fetch_assoc()) {
     $fahrerListe[] = $f;
 }
 
-/** SPEICHERN (REBUILD LOGIK) */
+
+/** 🔥 FIX: bereits genutzte Fahrer laden */
+$existingRes = $mysqli->query("
+    SELECT FahrerID
+    FROM rennzeiten
+    WHERE RennID = $rennenID
+");
+
+$usedFahrer = [];
+while ($r = $existingRes->fetch_assoc()) {
+    $usedFahrer[] = (int)$r['FahrerID'];
+}
+
+
+/** SAVE */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $fahrerIDs = $_POST['FahrerID'] ?? [];
@@ -41,7 +56,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $fahrerDaten = [];
 
-    /** 1. Daten sammeln */
     foreach ($fahrerIDs as $i => $fahrerIDRaw) {
 
         $fahrerID = intval($fahrerIDRaw);
@@ -56,8 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $vstmt->execute();
         $vereinID = $vstmt->get_result()->fetch_assoc()['VID'] ?? 0;
 
-        /** GZeit berechnen */
-        $gzeit = (int)$zeit + ((int)$reifenW * 100);
+        /** GZeit */
+        $gzeit = $zeit + ($reifenW * 100);
 
         $fahrerDaten[] = [
             'fahrerID' => $fahrerID,
@@ -68,35 +82,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
     }
 
-    /** 2. Sortierung (GZeit + Tie-Breaker) */
     usort($fahrerDaten, function($a, $b) {
-
         if ($a['gzeit'] == $b['gzeit']) {
             return $a['fahrerID'] <=> $b['fahrerID'];
         }
-
         return $a['gzeit'] <=> $b['gzeit'];
     });
 
-    /** 3. Punkte */
     $punkteMap = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
 
-    /** 4. REBUILD: alte Daten löschen */
-    $del = $mysqli->prepare("DELETE FROM rennzeiten WHERE RennID = ?");
-    $del->bind_param("i", $rennenID);
-    $del->execute();
-
-    /** 5. Neu speichern */
     $stmt = $mysqli->prepare("
         INSERT INTO rennzeiten
         (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+            VereinID = VALUES(VereinID),
+            Zeit      = VALUES(Zeit),
+            GZeit     = VALUES(GZeit),
+            Reifen    = VALUES(Reifen),
+            Pos       = VALUES(Pos),
+            Punkte    = VALUES(Punkte)
     ");
-
-    $pos = 1;
 
     foreach ($fahrerDaten as $i => $d) {
 
+        $pos = $i + 1;
         $punkte = $punkteMap[$i] ?? 0;
 
         $stmt->bind_param(
@@ -112,15 +122,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
 
         $stmt->execute();
-
-        $pos++;
     }
 
     header("Location: rennzeiten_edit.php?rennen=" . $rennenID);
     exit;
 }
 
-/** Anzeige: IMMER nach GZeit */
+
+/** Anzeige */
 $stmt = $mysqli->prepare("
     SELECT rz.*, p.Vorname, p.Nachname
     FROM rennzeiten rz
@@ -142,6 +151,36 @@ $ergebnisseRes = $stmt->get_result();
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <script>
+/** 🔥 FIX: PHP → JS Übergabe */
+let usedFahrer = <?= json_encode($usedFahrer) ?>;
+
+function updateFahrerOptions() {
+
+    const selects = document.querySelectorAll('select[name="FahrerID[]"]');
+
+    let selected = [...usedFahrer.map(Number)];
+
+    selects.forEach(sel => {
+        if (sel.value) selected.push(Number(sel.value));
+    });
+
+    selects.forEach(sel => {
+
+        let current = Number(sel.value);
+
+        for (let opt of sel.options) {
+
+            if (!opt.value) continue;
+
+            let val = Number(opt.value);
+
+            opt.disabled =
+                selected.includes(val) &&
+                val !== current;
+        }
+    });
+}
+
 function addFahrer() {
 
     const container = document.getElementById("fahrerContainer");
@@ -150,7 +189,8 @@ function addFahrer() {
     <div class="row mb-2 align-items-end">
 
         <div class="col-md-4">
-            <select name="FahrerID[]" class="form-select" required>
+            <select name="FahrerID[]" class="form-select"
+                    onchange="updateFahrerOptions()" required>
                 <option value="">Fahrer wählen</option>
                 <?php foreach ($fahrerListe as $f): ?>
                     <option value="<?= $f['ID'] ?>">
@@ -171,7 +211,7 @@ function addFahrer() {
 
         <div class="col-md-2">
             <button type="button" class="btn btn-danger"
-                onclick="this.parentElement.parentElement.remove()">
+                onclick="this.parentElement.parentElement.remove(); updateFahrerOptions();">
                 Entfernen
             </button>
         </div>
@@ -179,17 +219,20 @@ function addFahrer() {
     </div>`;
 
     container.insertAdjacentHTML('beforeend', html);
+
+    updateFahrerOptions();
 }
+
+window.onload = function () {
+    updateFahrerOptions();
+};
 </script>
 
 </head>
 
 <body class="container mt-4">
 
-<h2>
-    Ergebnisse: <?= htmlspecialchars($rennen['RoName']) ?>
-    (<?= htmlspecialchars($rennen['RennDatum']) ?>)
-</h2>
+<h2>Ergebnisse</h2>
 
 <hr>
 
@@ -202,7 +245,7 @@ function addFahrer() {
     </button>
 
     <button type="submit" class="btn btn-success">
-        Speichern (Neuberechnung)
+        Speichern
     </button>
 
 </form>
