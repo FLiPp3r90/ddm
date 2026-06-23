@@ -103,23 +103,16 @@ if ($rennID > 0) {
     }
 }
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<title>Rennergebnisse</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-<style>
-.pos1 { background: gold; font-weight: bold; }
-.pos2 { background: silver; font-weight: bold; }
-.pos3 { background: #cd7f32; color: white; font-weight: bold; }
-</style>
+<?php
+$pageTitle = 'Rennergebnisse';
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-<h1>Rennergebnisse</h1>
+<h1 class="ddm-page-title">Rennergebnisse</h1>
 
 <p class="text-muted">Nur abgeschlossene Rennen werden angezeigt.</p>
 
@@ -181,15 +174,17 @@ document.getElementById('rennenSelect')?.addEventListener('change', function () 
 <?php endif; ?>
 
 <?php if ($ergebnisse !== []): ?>
-<table class="table table-bordered table-striped">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table table-sm mb-0">
 <thead>
 <tr>
-    <th>Pos</th>
+    <th class="center">Pos</th>
     <th>Fahrer</th>
     <th>Team</th>
-    <th>Punkte</th>
+    <th class="num">Punkte</th>
     <th>Nettozeit</th>
-    <th>Reifen (Strafe)</th>
+    <th class="num">Reifen (Strafe)</th>
     <th>Endzeit</th>
 </tr>
 </thead>
@@ -208,17 +203,19 @@ $strafe = (int)$row['Reifen'] * 1;
 $ausfall = (int)($row['Ausfall'] ?? 0) === 1;
 ?>
 <tr class="<?= htmlspecialchars($class) ?>">
-    <td><?= (int)$row['Pos'] ?></td>
+    <td class="center num"><?= (int)$row['Pos'] ?></td>
     <td><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
-    <td><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
-    <td><?= (int)$row['Punkte'] ?></td>
+    <td class="wrap"><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
+    <td class="num"><strong><?= (int)$row['Punkte'] ?></strong></td>
     <td><?= rennzeitenFormatResultZeit($row['Zeit'], $ausfall) ?></td>
-    <td><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
+    <td class="num"><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
     <td><?= rennzeitenFormatResultZeit($row['GZeit'], $ausfall) ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody>
 </table>
+</div>
+</div>
 <?php endif; ?>
 
 </body>

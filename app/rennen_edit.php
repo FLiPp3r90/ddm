@@ -156,20 +156,17 @@ $form = $rennen ?? [
 $gesperrt = !$isNew && (int)($form['SaisonAbgeschlossen'] ?? 0) === 1;
 $readonly = $gesperrt || !$editable;
 $navCurrent = 'rennen_list.php';
+
+$pageTitle = $isNew ? 'Neues Rennen' : 'Rennen bearbeiten';
+require __DIR__ . '/includes/head.php';
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<title><?= $isNew ? 'Neues Rennen' : 'Rennen bearbeiten' ?></title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body class="container py-4">
+<body class="container py-4 mb-5">
 
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="mb-0"><?= $isNew ? 'Neues Rennen' : 'Rennen bearbeiten' ?></h1>
+    <h1 class="ddm-page-title mb-0"><?= $isNew ? 'Neues Rennen' : 'Rennen bearbeiten' ?></h1>
 </div>
 
 <?php if ($message !== ''): ?>

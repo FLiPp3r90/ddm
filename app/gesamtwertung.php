@@ -106,39 +106,16 @@ uasort($matrix, static function (array $a, array $b): int {
     return $b['gesamt'] <=> $a['gesamt'];
 });
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <title>Gesamtwertung</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-  <style>
-    td { white-space: nowrap; }
-
-    .pos-1 {
-        background: gold !important;
-        font-weight: bold;
-    }
-
-    .pos-2 {
-        background: silver !important;
-        font-weight: bold;
-    }
-
-    .pos-3 {
-        background: #cd7f32 !important;
-        color: white;
-        font-weight: bold;
-    }
-  </style>
+<?php
+$pageTitle = 'Gesamtwertung ' . (int)$jahr;
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-<h1>Gesamtwertung <?= (int)$jahr ?></h1>
+<h1 class="ddm-page-title">Gesamtwertung <?= (int)$jahr ?></h1>
 
 <p class="text-muted mb-3">
     Es zählen nur Ergebnisse von Rennen, die unter
@@ -161,24 +138,26 @@ uasort($matrix, static function (array $a, array $b): int {
 <div class="alert alert-info">Für <?= (int)$jahr ?> sind noch keine Rennen angelegt.</div>
 <?php endif; ?>
 
-<table class="table table-bordered table-striped">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table mb-0">
 <thead>
 <tr>
-    <th>Platz</th>
+    <th class="center">Platz</th>
     <th>Fahrer</th>
 
     <?php foreach ($orte as $o): ?>
-        <th><?= htmlspecialchars($o['RoName']) ?></th>
+        <th class="center"><?= htmlspecialchars($o['RoName']) ?></th>
     <?php endforeach; ?>
 
-    <th>Gesamt</th>
+    <th class="num">Gesamt</th>
 </tr>
 </thead>
 
 <tbody>
 <?php if ($matrix === []): ?>
 <tr>
-    <td colspan="<?= 3 + count($orte) ?>" class="text-muted">
+    <td colspan="<?= 3 + count($orte) ?>" class="empty-row">
         Noch keine abgeschlossenen Rennen mit Ergebnissen für dieses Jahr.
     </td>
 </tr>
@@ -190,7 +169,7 @@ $offset = 0;
 ?>
 <?php foreach ($matrix as $fahrer): ?>
 <tr>
-    <td>
+    <td class="center num">
         <?php
         if ($letzte !== null && $fahrer['gesamt'] < $letzte) {
             $platz += 1 + $offset;
@@ -207,7 +186,7 @@ $offset = 0;
     <td><?= htmlspecialchars($fahrer['name']) ?></td>
 
     <?php foreach ($orte as $o): ?>
-        <td>
+        <td class="center">
             <?php
             $d = $fahrer['daten'][$o['RoID']] ?? null;
 
@@ -229,12 +208,14 @@ $offset = 0;
         </td>
     <?php endforeach; ?>
 
-    <td><b><?= (int)$fahrer['gesamt'] ?></b></td>
+    <td class="num"><strong><?= (int)$fahrer['gesamt'] ?></strong></td>
 </tr>
 <?php endforeach; ?>
 <?php endif; ?>
 </tbody>
 </table>
+</div>
+</div>
 
 </body>
 </html>

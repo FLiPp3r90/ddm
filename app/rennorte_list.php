@@ -13,27 +13,27 @@ if (!$res) {
 }
 ?>
 
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <title>Rennorte verwalten</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+<?php
+$pageTitle = 'Rennorte verwalten';
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-<h1>Rennorte verwalten</h1>
+<h1 class="ddm-page-title">Rennorte verwalten</h1>
 
 <a href="rennorte_edit.php" class="btn btn-success mb-3">
     Neuen Rennort anlegen
 </a>
 
-<table class="table table-striped table-bordered">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table mb-0">
   <thead>
     <tr>
       <th>Name</th>
-      <th>Aktion</th>
+      <th class="actions">Aktion</th>
     </tr>
   </thead>
 
@@ -42,7 +42,7 @@ if (!$res) {
     <tr>
       <td><?= htmlspecialchars($row['RoName']) ?></td>
 
-      <td>
+      <td class="actions">
         <a href="rennorte_edit.php?id=<?= $row['RoID'] ?>"
            class="btn btn-sm btn-primary">
            Bearbeiten
@@ -52,6 +52,8 @@ if (!$res) {
   <?php endwhile; ?>
   </tbody>
 </table>
+</div>
+</div>
 
 </body>
 </html>

@@ -11,27 +11,27 @@ $res = $mysqli->query("
 if (!$res) {
     die("SQL Fehler: " . $mysqli->error);
 }
+
+$pageTitle = 'Vereine verwalten';
+require __DIR__ . '/includes/head.php';
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <title>Vereine verwalten</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-<h1>Vereine verwalten</h1>
+<h1 class="ddm-page-title">Vereine verwalten</h1>
 
 <a href="vereine_edit.php" class="btn btn-success mb-3">
     Neuen Verein anlegen
 </a>
 
-<table class="table table-striped table-bordered">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table mb-0">
   <thead>
     <tr>
       <th>Name</th>
+      <th class="actions">Aktion</th>
     </tr>
   </thead>
 
@@ -39,7 +39,7 @@ if (!$res) {
   <?php while($row = $res->fetch_assoc()): ?>
     <tr>
       <td><?= htmlspecialchars($row['Name']) ?></td>
-      <td>
+      <td class="actions">
         <a href="vereine_edit.php?id=<?= $row['VereinID'] ?>"
            class="btn btn-sm btn-primary">
            Bearbeiten
@@ -49,6 +49,8 @@ if (!$res) {
   <?php endwhile; ?>
   </tbody>
 </table>
+</div>
+</div>
 
 </body>
 </html>

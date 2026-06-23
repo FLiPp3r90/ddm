@@ -39,19 +39,15 @@ if ($id > 0) {
 
 // Vereine & Teams laden für Auswahlfelder
 $vereine = $mysqli->query("SELECT VereinID, Name FROM vereine ORDER BY Name")->fetch_all(MYSQLI_ASSOC);
-?>
 
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="utf-8">
-  <title>Fahrer <?= $id>0 ? 'bearbeiten' : 'anlegen' ?></title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+$pageTitle = 'Fahrer ' . ($id > 0 ? 'bearbeiten' : 'anlegen');
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-  <h2>Fahrer <?= $id>0 ? 'bearbeiten' : 'anlegen' ?></h2>
+  <h2 class="ddm-page-title">Fahrer <?= $id>0 ? 'bearbeiten' : 'anlegen' ?></h2>
   <?php if(isset($fehlermeldung)): ?>
     <div class="alert alert-danger"><?= esc($fehlermeldung) ?></div>
   <?php endif; ?>

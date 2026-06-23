@@ -92,20 +92,17 @@ if (!$jahreRes) {
 $jahre = $jahreRes->fetch_all(MYSQLI_ASSOC);
 
 $navCurrent = 'saison_admin.php';
+
+$pageTitle = 'Saisons verwalten';
+require __DIR__ . '/includes/head.php';
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<title>Saisons verwalten</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body class="container py-4">
+<body class="container py-4 mb-5">
 
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="mb-0">Saisons verwalten</h1>
+    <h1 class="ddm-page-title mb-0">Saisons verwalten</h1>
 </div>
 
 <p class="text-muted">
@@ -125,15 +122,17 @@ $navCurrent = 'saison_admin.php';
 <div class="alert alert-info">Noch keine Rennen angelegt.</div>
 <?php else: ?>
 
-<table class="table table-bordered table-striped">
-<thead class="table-dark">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table mb-0">
+<thead>
 <tr>
-    <th>Jahr</th>
-    <th>Rennen</th>
-    <th>Mit Ergebnissen</th>
-    <th>Status</th>
+    <th class="center">Jahr</th>
+    <th class="num">Rennen</th>
+    <th class="num">Mit Ergebnissen</th>
+    <th class="center">Status</th>
     <th>Abgeschlossen am</th>
-    <th>Aktion</th>
+    <th class="actions">Aktion</th>
 </tr>
 </thead>
 <tbody>
@@ -143,10 +142,10 @@ $abgeschlossen = (int)$j['Abgeschlossen'] === 1;
 $jahr = (int)$j['Jahr'];
 ?>
 <tr>
-    <td><strong><?= $jahr ?></strong></td>
-    <td><?= (int)$j['Rennen'] ?></td>
-    <td><?= (int)$j['RennenMitErgebnissen'] ?></td>
-    <td>
+    <td class="center"><strong><?= $jahr ?></strong></td>
+    <td class="num"><?= (int)$j['Rennen'] ?></td>
+    <td class="num"><?= (int)$j['RennenMitErgebnissen'] ?></td>
+    <td class="center">
         <?php if ($abgeschlossen): ?>
             <span class="badge bg-success">Abgeschlossen</span>
         <?php else: ?>
@@ -158,7 +157,7 @@ $jahr = (int)$j['Jahr'];
             ? htmlspecialchars(date('d.m.Y H:i', strtotime($j['AbgeschlossenAm'])))
             : '—' ?>
     </td>
-    <td>
+    <td class="actions">
         <form method="POST" class="d-inline"
               onsubmit="return confirm(<?= json_encode(
                   $abgeschlossen
@@ -180,6 +179,8 @@ $jahr = (int)$j['Jahr'];
 <?php endforeach; ?>
 </tbody>
 </table>
+</div>
+</div>
 
 <?php endif; ?>
 

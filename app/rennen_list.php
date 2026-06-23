@@ -49,18 +49,17 @@ $res = $mysqli->query($sql);
 if (!$res) {
     die("SQL Fehler (Rennen): " . $mysqli->error);
 }
+
+$pageTitle = 'Rennen verwalten';
+$navCurrent = 'rennen_list.php';
+require __DIR__ . '/includes/head.php';
 ?>
-
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <title>Rennen verwalten</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 
-<h1>Rennen verwalten</h1>
+<?php require __DIR__ . '/includes/nav.php'; ?>
+
+<h1 class="ddm-page-title">Rennen verwalten</h1>
 
 <!-- JAHR FILTER -->
 <form method="GET" class="mb-3">
@@ -83,13 +82,15 @@ if (!$res) {
     Neues Rennen anlegen
 </a>
 
-<table class="table table-striped table-bordered">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table mb-0">
   <thead>
     <tr>
       <th>Ort</th>
       <th>Datum</th>
       <th>Zeit</th>
-      <th>Aktion</th>
+      <th class="actions">Aktion</th>
     </tr>
   </thead>
 
@@ -99,7 +100,7 @@ if (!$res) {
       <td><?= htmlspecialchars($row['RoName']) ?></td>
       <td><?= htmlspecialchars($row['RennDatum']) ?></td>
       <td><?= htmlspecialchars($row['RennZeit']) ?></td>
-      <td>
+      <td class="actions">
         <a href="rennen_edit.php?id=<?= $row['RennID'] ?>"
         class="btn btn-sm btn-primary">
             Bearbeiten
@@ -114,6 +115,8 @@ if (!$res) {
   <?php endwhile; ?>
   </tbody>
 </table>
+</div>
+</div>
 
 </body>
 </html>

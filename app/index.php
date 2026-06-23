@@ -1,65 +1,28 @@
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<title>DDM Verwaltung</title>
-
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-<style>
-body {
-    background: #f4f6f9;
-}
-
-.card {
-    border-radius: 14px;
-    transition: 0.2s;
-}
-
-.card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px rgba(0,0,0,0.08);
-}
-
-.btn-lg {
-    padding: 14px;
-    font-size: 16px;
-}
-
-.header {
-    background: #111827;
-    color: white;
-    padding: 20px;
-    border-radius: 12px;
-    margin-bottom: 20px;
-}
-</style>
-
+<?php
+$pageTitle = 'DDM Verwaltung';
+require __DIR__ . '/includes/head.php';
+?>
 </head>
+<body class="container mt-4 mb-5">
 
-<body class="container mt-4">
-
-<div class="header">
-    <h1 class="mb-0">🏁 DDM Rennverwaltung</h1>
-    <small>Dashboard für Rennen, Fahrer, Vereine und Auswertung</small>
-</div>
+<?php require __DIR__ . '/includes/nav.php'; ?>
 
 <div class="row g-4">
 
     <!-- WERTUNGEN -->
     <div class="col-md-6">
-        <div class="card p-3 shadow-sm h-100">
+        <div class="card card-section-wertung p-3 shadow-sm h-100">
             <h4>🏆 Wertungen</h4>
 
             <a href="gesamtwertung.php" class="btn btn-primary btn-lg w-100 mb-2">
                 📊 Gesamtwertung (Saison)
             </a>
 
-            <a href="ewige_wertung.php" class="btn btn-dark btn-lg w-100">
+            <a href="ewige_wertung.php" class="btn btn-outline-primary btn-lg w-100">
                 🌍 Ewige Wertung
             </a>
 
-            <a href="rennzeiten_list.php" class="btn btn-success btn-lg w-100 mt-2">
+            <a href="rennzeiten_list.php" class="btn btn-primary btn-lg w-100 mt-2">
                 🏎️ Rennergebnisse
             </a>
         </div>
@@ -67,7 +30,7 @@ body {
 
     <!-- VERWALTUNG -->
     <div class="col-md-6">
-        <div class="card p-3 shadow-sm h-100">
+        <div class="card card-section-verwaltung p-3 shadow-sm h-100">
             <h4>⚙ Verwaltung</h4>
 
             <a href="personal_list.php" class="btn btn-outline-secondary w-100 mb-2">
@@ -96,28 +59,28 @@ body {
     <div class="col-12">
         <div class="card p-3 shadow-sm">
             <h5>ℹ System Status</h5>
-            <div class="row">
+            <div class="row g-3">
 
                 <div class="col-md-3">
-                    <div class="alert alert-primary">
+                    <div class="ddm-status-blue">
                         Datenbank aktiv
                     </div>
                 </div>
 
                 <div class="col-md-3">
-                    <div class="alert alert-success">
+                    <div class="ddm-status-blue">
                         Auswertung bereit
                     </div>
                 </div>
 
                 <div class="col-md-3">
-                    <div class="alert alert-warning">
+                    <div class="ddm-status-red">
                         Rennsystem aktiv
                     </div>
                 </div>
 
                 <div class="col-md-3">
-                    <div class="alert alert-dark">
+                    <div class="ddm-status-blue">
                         DDM Tool v1
                     </div>
                 </div>

@@ -403,43 +403,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveError
 $usedFahrer = array_map(static fn(array $row): int => (int)$row['FahrerID'], $data);
 
 if (!$rennzeitenEmbedded):
+$pageTitle = 'Rennzeiten';
+require __DIR__ . '/includes/head.php';
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<title>Rennzeiten</title>
+</head>
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-<?php else: ?>
-
+<body class="container py-4 mb-5">
+<?php
+    $navCurrent = 'rennzeiten_list.php';
+    require __DIR__ . '/includes/nav.php';
+?>
 <?php endif; ?>
-
-<style>
-.zeit-input {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 1.1rem;
-    letter-spacing: 0.06em;
-    max-width: 9rem;
-}
-
-.reifen-input {
-    max-width: 5.5rem;
-}
-
-.zeit-input:focus,
-.reifen-input:focus {
-    border-color: #0d6efd;
-    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
-}
-
-.zeit-input:read-only,
-.reifen-input:read-only {
-    background-color: #e9ecef;
-    cursor: not-allowed;
-}
-</style>
 
 <script>
 let usedFahrer = <?= json_encode($usedFahrer, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
@@ -562,17 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-<?php if (!$rennzeitenEmbedded): ?>
-</head>
-
-<body class="container py-4">
-<?php
-    $navCurrent = 'rennzeiten_list.php';
-    require __DIR__ . '/includes/nav.php';
-?>
-<?php endif; ?>
-
-<h2 class="mb-2">
+<h2 class="ddm-page-title mb-2">
     Ergebnisse <?= (int)$rennenJahr ?>: <?= htmlspecialchars($rennen['RoName'] ?? '') ?>
 </h2>
 
@@ -659,36 +623,38 @@ document.addEventListener('DOMContentLoaded', () => {
     </button>
 </form>
 
-<table class="table table-striped">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table mb-0">
 <thead>
 <tr>
-    <th>Pos</th>
+    <th class="center">Pos</th>
     <th>Fahrer</th>
     <th>Zeit</th>
     <th>Gesamt</th>
-    <th>Reifen</th>
-    <th>Punkte</th>
-    <th>Aktion</th>
+    <th class="num">Reifen</th>
+    <th class="num">Punkte</th>
+    <th class="actions">Aktion</th>
 </tr>
 </thead>
 
 <tbody>
 <?php if ($data === []): ?>
 <tr>
-    <td colspan="7" class="text-muted">Noch keine Ergebnisse gespeichert.</td>
+    <td colspan="7" class="empty-row">Noch keine Ergebnisse gespeichert.</td>
 </tr>
 <?php endif; ?>
 
 <?php foreach ($data as $r): ?>
 <?php $ausfall = (int)($r['Ausfall'] ?? 0) === 1; ?>
 <tr>
-    <td><?= (int)$r['Pos'] ?></td>
+    <td class="center num"><?= (int)$r['Pos'] ?></td>
     <td><?= htmlspecialchars(($r['Nachname'] ?? '') . ' ' . ($r['Vorname'] ?? '')) ?></td>
     <td><?= rennzeitenFormatResultZeit($r['Zeit'], $ausfall) ?></td>
     <td><?= rennzeitenFormatResultZeit($r['GZeit'], $ausfall) ?></td>
-    <td><?= $ausfall ? '-' : (int)$r['Reifen'] ?></td>
-    <td><?= (int)$r['Punkte'] ?></td>
-    <td>
+    <td class="num"><?= $ausfall ? '-' : (int)$r['Reifen'] ?></td>
+    <td class="num"><strong><?= (int)$r['Punkte'] ?></strong></td>
+    <td class="actions">
         <form method="POST"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>
               onsubmit="return confirm('Eintrag wirklich löschen?');">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
@@ -701,6 +667,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endforeach; ?>
 </tbody>
 </table>
+</div>
+</div>
 
 <?php if (!$rennzeitenEmbedded): ?>
 </body>

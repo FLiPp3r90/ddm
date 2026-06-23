@@ -92,23 +92,16 @@ while ($r = $res->fetch_assoc()) {
     $rows[] = $r;
 }
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<title>Ewige Wertung</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-<style>
-    td { white-space: nowrap; }
-</style>
+<?php
+$pageTitle = 'Ewige Wertung';
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-<h1 class="mb-2">Ewige Wertung</h1>
+<h1 class="ddm-page-title mb-2">Ewige Wertung</h1>
 <p class="text-muted mb-4">
     Saison-Titel (🏆 🥈 🥉) zählen nur für Saisons, die in
     <a href="saison_admin.php">Saisons verwalten</a> als abgeschlossen markiert sind.
@@ -118,22 +111,24 @@ while ($r = $res->fetch_assoc()) {
 <div class="alert alert-info">Noch keine Ergebnisse vorhanden.</div>
 <?php else: ?>
 
-<table class="table table-striped table-bordered table-sm">
-<thead class="table-dark">
+<div class="ddm-table-wrap">
+<div class="table-responsive">
+<table class="table table-striped table-hover ddm-table table-sm mb-0">
+<thead>
 <tr>
-    <th>Pos</th>
+    <th class="center">Pos</th>
     <th>Fahrer</th>
     <th>Team</th>
-    <th>Saisons</th>
-    <th>Erste Saison</th>
-    <th>Letzte Saison</th>
-    <th>Rennen</th>
-    <th>1.</th>
-    <th>2.</th>
-    <th>3.</th>
-    <th>Punkte</th>
-    <th>Ø / Rennen</th>
-    <th>Titel</th>
+    <th class="num">Saisons</th>
+    <th class="center">Erste Saison</th>
+    <th class="center">Letzte Saison</th>
+    <th class="num">Rennen</th>
+    <th class="num">1.</th>
+    <th class="num">2.</th>
+    <th class="num">3.</th>
+    <th class="num">Punkte</th>
+    <th class="num">Ø / Rennen</th>
+    <th class="wrap">Titel</th>
 </tr>
 </thead>
 
@@ -157,19 +152,19 @@ if ($letztePunkte !== null && $punkte < $letztePunkte) {
 $letztePunkte = $punkte;
 ?>
 <tr>
-    <td><?= $pos ?></td>
+    <td class="center num"><?= $pos ?></td>
     <td><?= htmlspecialchars($r['Vorname'] . ' ' . $r['Nachname']) ?></td>
-    <td><?= htmlspecialchars($r['Team'] ?? '-') ?></td>
-    <td><?= (int)$r['Saisons'] ?></td>
-    <td><?= (int)$r['ErsteSaison'] ?></td>
-    <td><?= (int)$r['LetzteSaison'] ?></td>
-    <td><?= (int)$r['Rennen'] ?></td>
-    <td><?= (int)$r['Siege'] ?></td>
-    <td><?= (int)$r['Zweite'] ?></td>
-    <td><?= (int)$r['Dritte'] ?></td>
-    <td><b><?= $punkte ?></b></td>
-    <td><?= number_format($r['ProR'], 2, ',', '.') ?></td>
-    <td class="text-nowrap">
+    <td class="wrap"><?= htmlspecialchars($r['Team'] ?? '-') ?></td>
+    <td class="num"><?= (int)$r['Saisons'] ?></td>
+    <td class="center"><?= (int)$r['ErsteSaison'] ?></td>
+    <td class="center"><?= (int)$r['LetzteSaison'] ?></td>
+    <td class="num"><?= (int)$r['Rennen'] ?></td>
+    <td class="num"><?= (int)$r['Siege'] ?></td>
+    <td class="num"><?= (int)$r['Zweite'] ?></td>
+    <td class="num"><?= (int)$r['Dritte'] ?></td>
+    <td class="num"><strong><?= $punkte ?></strong></td>
+    <td class="num"><?= number_format($r['ProR'], 2, ',', '.') ?></td>
+    <td class="wrap text-nowrap">
         🏆 <?= (int)$r['Meistertitel'] ?>
         | 🥈 <?= (int)$r['Vizetitel'] ?>
         | 🥉 <?= (int)$r['DritteTitel'] ?>
@@ -178,6 +173,8 @@ $letztePunkte = $punkte;
 <?php endforeach; ?>
 </tbody>
 </table>
+</div>
+</div>
 
 <?php endif; ?>
 

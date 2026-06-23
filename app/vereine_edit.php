@@ -69,19 +69,15 @@ if ($id > 0) {
 
     $v = $row;
 }
-?>
 
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="utf-8">
-  <title>Verein bearbeiten</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+$pageTitle = $id > 0 ? 'Verein bearbeiten' : 'Verein anlegen';
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-<h2><?= $id > 0 ? 'Verein bearbeiten' : 'Verein anlegen' ?></h2>
+<h2 class="ddm-page-title"><?= $id > 0 ? 'Verein bearbeiten' : 'Verein anlegen' ?></h2>
 
 <?php if ($error): ?>
 <div class="alert alert-danger">

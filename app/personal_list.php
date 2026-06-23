@@ -20,18 +20,15 @@ if (!$res) {
     die("SQL-Fehler: " . $mysqli->error);
 }
 ?>
-<!doctype html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <title>Fahrer verwalten</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<?php
+$pageTitle = 'Fahrer verwalten';
+require __DIR__ . '/includes/head.php';
+?>
 </head>
-<body class="container mt-4">
+<body class="container mt-4 mb-5">
 <?php require __DIR__ . '/includes/nav.php'; ?>
 
-
-    <h1>Fahrer verwalten</h1>
+    <h1 class="ddm-page-title">Fahrer verwalten</h1>
 
     <div class="mb-3">
         <a href="personal_edit.php" class="btn btn-success">
@@ -39,14 +36,16 @@ if (!$res) {
         </a>
     </div>
 
-    <table class="table table-striped table-bordered">
+    <div class="ddm-table-wrap">
+    <div class="table-responsive">
+    <table class="table table-striped table-hover ddm-table mb-0">
         <thead>
             <tr>
                 <th>Vorname</th>
                 <th>Nachname</th>
                 <th>Verein</th>
-                <th>Aktiv</th>
-                <th width="220">Aktion</th>
+                <th class="center">Aktiv</th>
+                <th class="actions">Aktion</th>
             </tr>
         </thead>
         <tbody>
@@ -57,9 +56,9 @@ if (!$res) {
                 <td><?= htmlspecialchars($row['Vorname']) ?></td>
                 <td><?= htmlspecialchars($row['Nachname']) ?></td>
                 <td><?= htmlspecialchars($row['VereinName'] ?? '-') ?></td>
-                <td><?= $row['Aktiv'] ? 'Ja' : 'Nein' ?></td>
+                <td class="center"><?= $row['Aktiv'] ? 'Ja' : 'Nein' ?></td>
 
-                <td>
+                <td class="actions">
                     <a href="personal_edit.php?id=<?= $row['ID'] ?>"
                        class="btn btn-sm btn-primary">
                         Bearbeiten
@@ -71,6 +70,8 @@ if (!$res) {
 
         </tbody>
     </table>
+    </div>
+    </div>
 
 </body>
 </html>
