@@ -1,217 +1,347 @@
 <?php
 require_once __DIR__ . '/database.php';
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+session_start();
 
-$rennenID = (int)($_GET['rennen'] ?? 0);
-if ($rennenID <= 0) die("Ungültiges Rennen");
+if (getenv('APP_ENV') === 'dev') {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
+}
 
+$rennenID = (int)($_GET['rennen'] ?? $_POST['rennen'] ?? 0);
+if ($rennenID <= 0) {
+    die('Ungültiges Rennen');
+}
+
+/* =========================================================
+   CSRF
+========================================================= */
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+function csrfToken(): string
+{
+    return $_SESSION['csrf_token'];
+}
+
+function verifyCsrf(): void
+{
+    $token = $_POST['csrf_token'] ?? '';
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(403);
+        die('Ungültiges Sicherheitstoken. Bitte Seite neu laden.');
+    }
+}
+
+function redirectSelf(int $rennenID): void
+{
+    header('Location: rennzeiten_edit.php?rennen=' . $rennenID);
+    exit;
+}
 
 /* =========================================================
    DELETE
 ========================================================= */
 
 if (isset($_POST['delete_id'])) {
+    verifyCsrf();
 
     $deleteId = (int)$_POST['delete_id'];
+    if ($deleteId > 0) {
+        $stmtDel = $mysqli->prepare('
+            DELETE FROM rennzeiten
+            WHERE RennID = ? AND FahrerID = ?
+        ');
+        $stmtDel->bind_param('ii', $rennenID, $deleteId);
+        $stmtDel->execute();
+    }
 
-    $stmtDel = $mysqli->prepare("
-        DELETE FROM rennzeiten
-        WHERE RennID = ? AND FahrerID = ?
-    ");
-
-    $stmtDel->bind_param("ii", $rennenID, $deleteId);
-    $stmtDel->execute();
-
-    header("Location: rennzeiten_edit.php?rennen=" . $rennenID);
-    exit;
+    redirectSelf($rennenID);
 }
-
 
 /* =========================================================
    HELPERS
 ========================================================= */
 
-function formatZeit($v): string {
-    $v = str_pad((string)$v, 6, "0", STR_PAD_LEFT);
-    return substr($v,0,2).":" . substr($v,2,2).":" . substr($v,4,2);
+function formatZeit($v): string
+{
+    $v = str_pad((string)$v, 6, '0', STR_PAD_LEFT);
+    return substr($v, 0, 2) . ':' . substr($v, 2, 2) . ':' . substr($v, 4, 2);
 }
 
-function parseZeit($input): int {
-    $p = explode(":", $input);
-    if (count($p) !== 3) return 0;
+function parseZeit(string $input): ?int
+{
+    $input = trim($input);
+    if ($input === '') {
+        return null;
+    }
+
+    $p = explode(':', $input);
+    if (count($p) !== 3) {
+        return null;
+    }
+
+    if (!ctype_digit($p[0]) || !ctype_digit($p[1]) || !ctype_digit($p[2])) {
+        return null;
+    }
 
     return (int)(
-        str_pad($p[0],2,"0",STR_PAD_LEFT) .
-        str_pad($p[1],2,"0",STR_PAD_LEFT) .
-        str_pad($p[2],2,"0",STR_PAD_LEFT)
+        str_pad($p[0], 2, '0', STR_PAD_LEFT) .
+        str_pad($p[1], 2, '0', STR_PAD_LEFT) .
+        str_pad($p[2], 2, '0', STR_PAD_LEFT)
     );
 }
 
+function renderFahrerRow(array $fahrerListe, array $row = []): string
+{
+    $fid = (int)($row['FahrerID'] ?? 0);
+    if (array_key_exists('ZeitRaw', $row)) {
+        $zeit = (string)$row['ZeitRaw'];
+    } else {
+        $zeit = isset($row['Zeit']) ? formatZeit($row['Zeit']) : '';
+    }
+    $reifen = (int)($row['Reifen'] ?? 0);
+
+    ob_start();
+    ?>
+    <div class="row g-2 mb-2 align-items-end">
+        <div class="col-md-4">
+            <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()">
+                <option value="">Fahrer wählen</option>
+                <?php foreach ($fahrerListe as $f): ?>
+                    <option value="<?= (int)$f['ID'] ?>" <?= (int)$f['ID'] === $fid ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($f['Nachname'] . ' ' . $f['Vorname']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <input name="Zeit[]" class="form-control" placeholder="MM:SS:MI"
+                   value="<?= htmlspecialchars($zeit) ?>">
+        </div>
+
+        <div class="col-md-2">
+            <input name="Reifen[]" type="number" min="0" class="form-control" placeholder="Reifen"
+                   value="<?= $reifen ?>">
+        </div>
+
+        <div class="col-md-2">
+            <button type="button" class="btn btn-danger w-100"
+                    onclick="this.closest('.row').remove(); updateFahrerOptions();">
+                Entfernen
+            </button>
+        </div>
+    </div>
+    <?php
+    return ob_get_clean();
+}
 
 /* =========================================================
    RENNEN
 ========================================================= */
 
-$stmt = $mysqli->prepare("
+$stmt = $mysqli->prepare('
     SELECT r.*, o.RoName
     FROM rennen r
     LEFT JOIN rennorte o ON r.RennOrtID = o.RoID
     WHERE r.RennID = ?
-");
-$stmt->bind_param("i", $rennenID);
+');
+$stmt->bind_param('i', $rennenID);
 $stmt->execute();
 $rennen = $stmt->get_result()->fetch_assoc();
 
+if (!$rennen) {
+    die('Rennen nicht gefunden');
+}
 
 /* =========================================================
    FAHRERLISTE
 ========================================================= */
 
-$fahrerListe = $mysqli->query("
-    SELECT ID, Vorname, Nachname
+$fahrerListe = $mysqli->query('
+    SELECT ID, Vorname, Nachname, VID
     FROM personal
-    ORDER BY Nachname
-")->fetch_all(MYSQLI_ASSOC);
+    ORDER BY Nachname, Vorname
+')->fetch_all(MYSQLI_ASSOC);
 
+$vidByFahrer = [];
+foreach ($fahrerListe as $f) {
+    $vidByFahrer[(int)$f['ID']] = (int)$f['VID'];
+}
 
 /* =========================================================
    SAVE
 ========================================================= */
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$saveErrors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
+    verifyCsrf();
 
     $fahrerIDs = $_POST['FahrerID'] ?? [];
-    $zeiten    = $_POST['Zeit'] ?? [];
+    $zeiten = $_POST['Zeit'] ?? [];
     $reifenArr = $_POST['Reifen'] ?? [];
 
     $data = [];
+    $seenFahrer = [];
 
     foreach ($fahrerIDs as $i => $fidRaw) {
-
         $fid = (int)$fidRaw;
-        if ($fid <= 0) continue;
+        if ($fid <= 0) {
+            continue;
+        }
 
-        $zeit = parseZeit($zeiten[$i] ?? '00:00:00');
-        $reifen = (int)($reifenArr[$i] ?? 0);
+        if (isset($seenFahrer[$fid])) {
+            $saveErrors[] = 'Fahrer doppelt ausgewählt (ID ' . $fid . ').';
+            continue;
+        }
+        $seenFahrer[$fid] = true;
 
-        $v = $mysqli->prepare("SELECT VID FROM personal WHERE ID=?");
-        $v->bind_param("i", $fid);
-        $v->execute();
-        $vid = $v->get_result()->fetch_assoc()['VID'] ?? 0;
+        if (!isset($vidByFahrer[$fid])) {
+            $saveErrors[] = 'Unbekannter Fahrer (ID ' . $fid . ').';
+            continue;
+        }
 
+        $zeitInput = trim((string)($zeiten[$i] ?? ''));
+        if ($zeitInput === '') {
+            $saveErrors[] = 'Bitte Zeit für Fahrer ID ' . $fid . ' eingeben.';
+            continue;
+        }
+
+        $zeit = parseZeit($zeitInput);
+        if ($zeit === null) {
+            $saveErrors[] = 'Ungültige Zeit "' . $zeitInput . '" für Fahrer ID ' . $fid . '.';
+            continue;
+        }
+
+        $reifen = max(0, (int)($reifenArr[$i] ?? 0));
         $gzeit = $zeit + ($reifen * 100);
 
         $data[] = [
             'fid' => $fid,
-            'vid' => $vid,
+            'vid' => $vidByFahrer[$fid],
             'zeit' => $zeit,
             'gzeit' => $gzeit,
-            'reifen' => $reifen
+            'reifen' => $reifen,
         ];
     }
 
-    /* SORTIERUNG */
-    usort($data, function($a, $b) {
-        if ($a['gzeit'] === $b['gzeit']) {
-            return $a['fid'] <=> $b['fid'];
+    if ($saveErrors === [] && $data === []) {
+        $saveErrors[] = 'Keine gültigen Fahrer zum Speichern.';
+    }
+
+    if ($saveErrors === []) {
+        usort($data, static function (array $a, array $b): int {
+            if ($a['gzeit'] === $b['gzeit']) {
+                return $a['fid'] <=> $b['fid'];
+            }
+            return $a['gzeit'] <=> $b['gzeit'];
+        });
+
+        $points = [20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+        $pos = 0;
+
+        foreach ($data as &$r) {
+            $pos++;
+            $r['pos'] = $pos;
+            $r['punkte'] = $points[$pos - 1] ?? 0;
         }
-        return $a['gzeit'] <=> $b['gzeit'];
-    });
+        unset($r);
 
-    /* POSITIONEN */
-    $points = [20,18,16,14,12,10,9,8,7,6,5,4,3,2,1];
+        $mysqli->begin_transaction();
 
-    $pos = 0;
+        try {
+            $stmtIns = $mysqli->prepare('
+                INSERT INTO rennzeiten
+                (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    Zeit     = VALUES(Zeit),
+                    GZeit    = VALUES(GZeit),
+                    Reifen   = VALUES(Reifen),
+                    Pos      = VALUES(Pos),
+                    Punkte   = VALUES(Punkte),
+                    VereinID = VALUES(VereinID)
+            ');
 
-    foreach ($data as &$r) {
-        $pos++;
-        $r['pos'] = $pos;
-        $r['punkte'] = $points[$pos - 1] ?? 0;
+            foreach ($data as $r) {
+                $stmtIns->bind_param(
+                    'iiiiiiii',
+                    $rennenID,
+                    $r['fid'],
+                    $r['vid'],
+                    $r['zeit'],
+                    $r['gzeit'],
+                    $r['reifen'],
+                    $r['pos'],
+                    $r['punkte']
+                );
+
+                if (!$stmtIns->execute()) {
+                    throw new RuntimeException('Speichern fehlgeschlagen: ' . $stmtIns->error);
+                }
+            }
+
+            $mysqli->commit();
+            redirectSelf($rennenID);
+        } catch (Throwable $e) {
+            $mysqli->rollback();
+            $saveErrors[] = $e->getMessage();
+        }
     }
-    unset($r);
-
-    /* DB SAVE */
-    $stmtIns = $mysqli->prepare("
-        INSERT INTO rennzeiten
-        (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE
-            Zeit     = VALUES(Zeit),
-            GZeit    = VALUES(GZeit),
-            Reifen   = VALUES(Reifen),
-            Pos      = VALUES(Pos),
-            Punkte   = VALUES(Punkte),
-            VereinID = VALUES(VereinID)
-    ");
-
-    foreach ($data as $r) {
-
-        $stmtIns->bind_param(
-            "iiiiiiii",
-            $rennenID,
-            $r['fid'],
-            $r['vid'],
-            $r['zeit'],
-            $r['gzeit'],
-            $r['reifen'],
-            $r['pos'],
-            $r['punkte']
-        );
-
-        $stmtIns->execute();
-    }
-
-    header("Location: rennzeiten_edit.php?rennen=" . $rennenID);
-    exit;
 }
 
-
 /* =========================================================
-   LOAD (WICHTIG: NACH ZEIT SORTIEREN)
+   LOAD
 ========================================================= */
 
-$res = $mysqli->prepare("
+$res = $mysqli->prepare('
     SELECT rz.*, p.Vorname, p.Nachname
     FROM rennzeiten rz
     LEFT JOIN personal p ON p.ID = rz.FahrerID
     WHERE rz.RennID = ?
-    ORDER BY rz.GZeit ASC
-");
-$res->bind_param("i", $rennenID);
+    ORDER BY rz.GZeit ASC, rz.FahrerID ASC
+');
+$res->bind_param('i', $rennenID);
 $res->execute();
-
 $data = $res->get_result()->fetch_all(MYSQLI_ASSOC);
 
-
 /* =========================================================
-   LIVE POSITIONEN FÜR ANZEIGE
+   FORM ROWS (POST bei Fehler, sonst gespeicherte Daten)
 ========================================================= */
 
-$pos = 0;
-foreach ($data as &$r) {
-    $pos++;
-    $r['pos'] = $pos;
-}
-unset($r);
+$formRows = $data;
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveErrors !== []) {
+    $formRows = [];
+    $fahrerIDs = $_POST['FahrerID'] ?? [];
+    $zeiten = $_POST['Zeit'] ?? [];
+    $reifenArr = $_POST['Reifen'] ?? [];
+
+    foreach ($fahrerIDs as $i => $fidRaw) {
+        $fid = (int)$fidRaw;
+        if ($fid <= 0) {
+            continue;
+        }
+
+        $formRows[] = [
+            'FahrerID' => $fid,
+            'ZeitRaw' => trim((string)($zeiten[$i] ?? '')),
+            'Reifen' => max(0, (int)($reifenArr[$i] ?? 0)),
+        ];
+    }
+}
 
 /* =========================================================
    USED FAHRER
 ========================================================= */
 
-$usedFahrer = [];
-$tmp = $mysqli->query("
-    SELECT FahrerID FROM rennzeiten WHERE RennID = $rennenID
-");
-
-while ($t = $tmp->fetch_assoc()) {
-    $usedFahrer[] = (int)$t['FahrerID'];
-}
+$usedFahrer = array_map(static fn(array $row): int => (int)$row['FahrerID'], $data);
 
 ?>
-
 <!doctype html>
 <html lang="de">
 <head>
@@ -221,12 +351,10 @@ while ($t = $tmp->fetch_assoc()) {
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <script>
-let usedFahrer = <?= json_encode($usedFahrer) ?>;
+let usedFahrer = <?= json_encode($usedFahrer, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
 function updateFahrerOptions() {
-
     const selects = document.querySelectorAll('select[name="FahrerID[]"]');
-
     let selected = [...usedFahrer.map(Number)];
 
     selects.forEach(s => {
@@ -234,54 +362,23 @@ function updateFahrerOptions() {
     });
 
     selects.forEach(sel => {
-
         let current = Number(sel.value);
 
         for (let opt of sel.options) {
             if (!opt.value) continue;
-
             let v = Number(opt.value);
-
             opt.disabled = selected.includes(v) && v !== current;
         }
     });
 }
 
 function addFahrer() {
-
-    document.getElementById("fahrerContainer").insertAdjacentHTML("beforeend", `
-    <div class="row g-2 mb-2 align-items-end">
-
-        <div class="col-md-4">
-            <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()">
-                <option value="">Fahrer wählen</option>
-                <?php foreach($fahrerListe as $f): ?>
-                    <option value="<?= $f['ID'] ?>">
-                        <?= htmlspecialchars($f['Nachname']." ".$f['Vorname']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-        <div class="col-md-3">
-            <input name="Zeit[]" class="form-control" placeholder="MM:SS:MI">
-        </div>
-
-        <div class="col-md-2">
-            <input name="Reifen[]" type="number" class="form-control" placeholder="Reifen">
-        </div>
-
-        <div class="col-md-2">
-            <button type="button" class="btn btn-danger w-100"
-                onclick="this.closest('.row').remove(); updateFahrerOptions();">
-                Entfernen
-            </button>
-        </div>
-
-    </div>`);
-
+    const template = document.getElementById('fahrerRowTemplate');
+    document.getElementById('fahrerContainer').appendChild(template.content.cloneNode(true));
     updateFahrerOptions();
 }
+
+document.addEventListener('DOMContentLoaded', updateFahrerOptions);
 </script>
 
 </head>
@@ -289,21 +386,41 @@ function addFahrer() {
 <body class="container py-4">
 
 <h2 class="mb-3">
-    Ergebnisse: <?= htmlspecialchars($rennen['RoName']) ?>
+    Ergebnisse: <?= htmlspecialchars($rennen['RoName'] ?? '') ?>
 </h2>
 
-<form method="POST" class="mb-4">
+<?php if ($saveErrors !== []): ?>
+<div class="alert alert-danger">
+    <ul class="mb-0">
+        <?php foreach ($saveErrors as $err): ?>
+            <li><?= htmlspecialchars($err) ?></li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
 
-    <div id="fahrerContainer"></div>
+<form method="POST" class="mb-4">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
+    <input type="hidden" name="rennen" value="<?= $rennenID ?>">
+    <input type="hidden" name="save" value="1">
+
+    <div id="fahrerContainer">
+        <?php foreach ($formRows as $row): ?>
+            <?= renderFahrerRow($fahrerListe, $row) ?>
+        <?php endforeach; ?>
+    </div>
+
+    <template id="fahrerRowTemplate">
+        <?= renderFahrerRow($fahrerListe) ?>
+    </template>
 
     <button type="button" class="btn btn-secondary mt-2" onclick="addFahrer()">
         + Fahrer hinzufügen
     </button>
 
-    <button class="btn btn-success mt-2">
+    <button type="submit" class="btn btn-success mt-2">
         Speichern
     </button>
-
 </form>
 
 <table class="table table-striped">
@@ -320,18 +437,26 @@ function addFahrer() {
 </thead>
 
 <tbody>
-<?php foreach($data as $r): ?>
+<?php if ($data === []): ?>
 <tr>
-    <td><?= $r['pos'] ?></td>
-    <td><?= htmlspecialchars($r['Nachname']." ".$r['Vorname']) ?></td>
+    <td colspan="7" class="text-muted">Noch keine Ergebnisse gespeichert.</td>
+</tr>
+<?php endif; ?>
+
+<?php foreach ($data as $r): ?>
+<tr>
+    <td><?= (int)$r['Pos'] ?></td>
+    <td><?= htmlspecialchars(($r['Nachname'] ?? '') . ' ' . ($r['Vorname'] ?? '')) ?></td>
     <td><?= formatZeit($r['Zeit']) ?></td>
     <td><?= formatZeit($r['GZeit']) ?></td>
-    <td><?= $r['Reifen'] ?></td>
-    <td><?= $r['Punkte'] ?></td>
+    <td><?= (int)$r['Reifen'] ?></td>
+    <td><?= (int)$r['Punkte'] ?></td>
     <td>
         <form method="POST" onsubmit="return confirm('Eintrag wirklich löschen?');">
-            <input type="hidden" name="delete_id" value="<?= $r['FahrerID'] ?>">
-            <button class="btn btn-danger btn-sm">Löschen</button>
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
+            <input type="hidden" name="rennen" value="<?= $rennenID ?>">
+            <input type="hidden" name="delete_id" value="<?= (int)$r['FahrerID'] ?>">
+            <button type="submit" class="btn btn-danger btn-sm">Löschen</button>
         </form>
     </td>
 </tr>
