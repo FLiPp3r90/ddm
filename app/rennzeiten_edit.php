@@ -1,15 +1,27 @@
 <?php
-require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/saison_helper.php';
+$rennzeitenEmbedded = defined('RENZEITEN_EMBEDDED') && RENZEITEN_EMBEDDED;
 
-session_start();
+if (!$rennzeitenEmbedded) {
+    require_once __DIR__ . '/database.php';
 
-if (getenv('APP_ENV') === 'dev') {
-    ini_set('display_errors', '1');
-    error_reporting(E_ALL);
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    if (getenv('APP_ENV') === 'dev') {
+        ini_set('display_errors', '1');
+        error_reporting(E_ALL);
+    }
+} elseif (!isset($mysqli)) {
+    require_once __DIR__ . '/database.php';
 }
 
-$rennenID = (int)($_GET['rennen'] ?? $_POST['rennen'] ?? 0);
+if ($rennzeitenEmbedded) {
+    $rennenID = (int)($_GET['id'] ?? $_POST['rennen'] ?? 0);
+} else {
+    $rennenID = (int)($_GET['rennen'] ?? $_POST['rennen'] ?? 0);
+}
+
 if ($rennenID <= 0) {
     die('Ungültiges Rennen');
 }
@@ -17,6 +29,10 @@ if ($rennenID <= 0) {
 /* =========================================================
    CSRF
 ========================================================= */
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -36,28 +52,67 @@ function verifyCsrf(): void
     }
 }
 
-function redirectSelf(int $rennenID): void
+function redirectSelf(int $rennenID, array $params = []): void
 {
-    header('Location: rennzeiten_edit.php?rennen=' . $rennenID);
+    $query = http_build_query($params);
+    $suffix = $query !== '' ? '?' . $query : '';
+
+    if (defined('RENZEITEN_EMBEDDED') && RENZEITEN_EMBEDDED) {
+        header('Location: rennen_edit.php?id=' . $rennenID . $suffix . '#ergebnisse');
+    } else {
+        header('Location: rennzeiten_edit.php?rennen=' . $rennenID . $suffix);
+    }
     exit;
 }
 
+$formAction = $rennzeitenEmbedded
+    ? 'rennen_edit.php?id=' . $rennenID . '#ergebnisse'
+    : '';
+
 /* =========================================================
-   RENNEN (früh laden — Saison-Status für Sperre)
+   RENNEN
 ========================================================= */
 
-$rennen = loadRennen($mysqli, $rennenID);
+$stmt = $mysqli->prepare('
+    SELECT r.*, o.RoName, YEAR(r.RennDatum) AS RennJahr
+    FROM rennen r
+    LEFT JOIN rennorte o ON r.RennOrtID = o.RoID
+    WHERE r.RennID = ?
+');
+$stmt->bind_param('i', $rennenID);
+$stmt->execute();
+$rennen = $stmt->get_result()->fetch_assoc();
 
 if (!$rennen) {
     die('Rennen nicht gefunden');
 }
 
-$rennenJahr = (int)($rennen['SaisonJahr'] ?? 0);
+$rennenJahr = (int)($rennen['RennJahr'] ?? 0);
 if ($rennenJahr <= 0) {
     die('Ungültiges Renndatum — Jahr konnte nicht aus rennen.RennDatum ermittelt werden.');
 }
 
-$saisonGesperrt = (int)($rennen['SaisonAbgeschlossen'] ?? 0) === 1;
+$rennenBeendet = (int)($rennen['Beendet'] ?? 0) === 1;
+$beendetMessage = isset($_GET['beendet_ok']) ? 'Rennen-Status wurde aktualisiert.' : '';
+
+/* =========================================================
+   RENNEN ABGESCHLOSSEN
+========================================================= */
+
+if (isset($_POST['toggle_beendet'])) {
+    verifyCsrf();
+
+    $beendet = (int)($_POST['beendet'] ?? 0) === 1 ? 1 : 0;
+    $stmtBeendet = $mysqli->prepare('
+        UPDATE rennen
+        SET Beendet = ?, BeendetAm = IF(? = 1, NOW(), NULL)
+        WHERE RennID = ?
+    ');
+    $stmtBeendet->bind_param('iii', $beendet, $beendet, $rennenID);
+    $stmtBeendet->execute();
+
+    redirectSelf($rennenID, ['beendet_ok' => 1]);
+}
 
 /* =========================================================
    DELETE
@@ -65,11 +120,6 @@ $saisonGesperrt = (int)($rennen['SaisonAbgeschlossen'] ?? 0) === 1;
 
 if (isset($_POST['delete_id'])) {
     verifyCsrf();
-
-    if ($saisonGesperrt) {
-        http_response_code(403);
-        die(saisonGesperrtMeldung($rennenJahr));
-    }
 
     $deleteId = (int)$_POST['delete_id'];
     if ($deleteId > 0) {
@@ -117,7 +167,7 @@ function parseZeit(string $input): ?int
     );
 }
 
-function renderFahrerRow(array $fahrerListe, array $row = [], bool $readonly = false): string
+function renderFahrerRow(array $fahrerListe, array $row = []): string
 {
     $fid = (int)($row['FahrerID'] ?? 0);
     if (array_key_exists('ZeitRaw', $row)) {
@@ -126,8 +176,6 @@ function renderFahrerRow(array $fahrerListe, array $row = [], bool $readonly = f
         $zeit = isset($row['Zeit']) ? formatZeit($row['Zeit']) : '';
     }
     $reifen = (int)($row['Reifen'] ?? 0);
-    $disabled = $readonly ? ' disabled' : '';
-    $readonlyAttr = $readonly ? ' readonly' : '';
 
     ob_start();
     ?>
@@ -135,7 +183,7 @@ function renderFahrerRow(array $fahrerListe, array $row = [], bool $readonly = f
         <div class="col-md-4">
             <label class="form-label d-md-none small text-muted mb-1">Fahrer</label>
             <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()"
-                    aria-label="Fahrer"<?= $disabled ?>>
+                    aria-label="Fahrer">
                 <option value="">Fahrer wählen</option>
                 <?php foreach ($fahrerListe as $f): ?>
                     <option value="<?= (int)$f['ID'] ?>" <?= (int)$f['ID'] === $fid ? 'selected' : '' ?>>
@@ -151,7 +199,7 @@ function renderFahrerRow(array $fahrerListe, array $row = [], bool $readonly = f
                    inputmode="numeric" autocomplete="off" spellcheck="false"
                    maxlength="8" pattern="\d{2}:\d{2}:\d{2}"
                    aria-label="Zeit im Format MM:SS:MI"
-                   value="<?= htmlspecialchars($zeit) ?>"<?= $readonlyAttr ?>>
+                   value="<?= htmlspecialchars($zeit) ?>">
         </div>
 
         <div class="col-md-2">
@@ -159,17 +207,15 @@ function renderFahrerRow(array $fahrerListe, array $row = [], bool $readonly = f
             <input name="Reifen[]" type="number" min="0" step="1"
                    class="form-control reifen-input text-center" placeholder="0"
                    inputmode="numeric" aria-label="Anzahl Reifen"
-                   value="<?= $reifen > 0 ? $reifen : '' ?>"<?= $readonlyAttr ?>>
+                   value="<?= $reifen > 0 ? $reifen : '' ?>">
         </div>
 
-        <?php if (!$readonly): ?>
         <div class="col-md-2">
             <button type="button" class="btn btn-danger w-100"
                     onclick="this.closest('.row').remove(); updateFahrerOptions();">
                 Entfernen
             </button>
         </div>
-        <?php endif; ?>
     </div>
     <?php
     return ob_get_clean();
@@ -199,9 +245,6 @@ $saveErrors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     verifyCsrf();
 
-    if ($saisonGesperrt) {
-        $saveErrors[] = saisonGesperrtMeldung($rennenJahr);
-    } else {
     $fahrerIDs = $_POST['FahrerID'] ?? [];
     $zeiten = $_POST['Zeit'] ?? [];
     $reifenArr = $_POST['Reifen'] ?? [];
@@ -324,7 +367,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             $saveErrors[] = $e->getMessage();
         }
     }
-    }
 }
 
 /* =========================================================
@@ -374,6 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveError
 
 $usedFahrer = array_map(static fn(array $row): int => (int)$row['FahrerID'], $data);
 
+if (!$rennzeitenEmbedded):
 ?>
 <!doctype html>
 <html lang="de">
@@ -382,6 +425,10 @@ $usedFahrer = array_map(static fn(array $row): int => (int)$row['FahrerID'], $da
 <title>Rennzeiten</title>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<?php else: ?>
+
+<?php endif; ?>
 
 <style>
 .zeit-input {
@@ -493,19 +540,49 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
+<?php if (!$rennzeitenEmbedded): ?>
 </head>
 
 <body class="container py-4">
+<?php endif; ?>
 
-<h2 class="mb-3">
+<h2 class="mb-2">
     Ergebnisse <?= (int)$rennenJahr ?>: <?= htmlspecialchars($rennen['RoName'] ?? '') ?>
 </h2>
 
-<?php if ($saisonGesperrt): ?>
-<div class="alert alert-warning">
-    <?= htmlspecialchars(saisonGesperrtMeldung($rennenJahr)) ?>
-    Ergebnisse können nur angesehen werden.
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <?php if ($rennenBeendet): ?>
+        <span class="badge bg-success fs-6">Rennen abgeschlossen</span>
+        <?php if (!empty($rennen['BeendetAm'])): ?>
+            <small class="text-muted">
+                seit <?= htmlspecialchars(date('d.m.Y H:i', strtotime($rennen['BeendetAm']))) ?>
+            </small>
+        <?php endif; ?>
+    <?php else: ?>
+        <span class="badge bg-warning text-dark fs-6">Rennen noch offen</span>
+        <small class="text-muted">Zählt noch nicht in der Gesamtwertung</small>
+    <?php endif; ?>
+
+    <form method="POST" class="ms-auto"
+          onsubmit="return confirm(<?= json_encode(
+              $rennenBeendet
+                  ? 'Rennen wieder öffnen? Es zählt dann nicht mehr in der Gesamtwertung.'
+                  : 'Rennen abschließen? Ergebnisse zählen ab dann in der Gesamtwertung.'
+          ) ?>);">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
+        <input type="hidden" name="rennen" value="<?= $rennenID ?>">
+        <input type="hidden" name="toggle_beendet" value="1">
+        <input type="hidden" name="beendet" value="<?= $rennenBeendet ? 0 : 1 ?>">
+        <?php if ($rennenBeendet): ?>
+            <button type="submit" class="btn btn-sm btn-outline-warning">Rennen wieder öffnen</button>
+        <?php else: ?>
+            <button type="submit" class="btn btn-sm btn-success">Rennen abschließen</button>
+        <?php endif; ?>
+    </form>
 </div>
+
+<?php if ($beendetMessage !== ''): ?>
+<div class="alert alert-success"><?= htmlspecialchars($beendetMessage) ?></div>
 <?php endif; ?>
 
 <?php if ($saveErrors !== []): ?>
@@ -518,27 +595,24 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 <?php endif; ?>
 
-<form method="POST" class="mb-4">
+<form method="POST" class="mb-4"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
     <input type="hidden" name="rennen" value="<?= $rennenID ?>">
-    <?php if (!$saisonGesperrt): ?>
     <input type="hidden" name="save" value="1">
-    <?php endif; ?>
 
     <div class="row g-2 mb-1 d-none d-md-flex text-muted small fw-semibold">
         <div class="col-md-4">Fahrer</div>
         <div class="col-md-3">Zeit (MM:SS:MI)</div>
         <div class="col-md-2">Reifen</div>
-        <?php if (!$saisonGesperrt): ?><div class="col-md-2"></div><?php endif; ?>
+        <div class="col-md-2"></div>
     </div>
 
     <div id="fahrerContainer">
         <?php foreach ($formRows as $row): ?>
-            <?= renderFahrerRow($fahrerListe, $row, $saisonGesperrt) ?>
+            <?= renderFahrerRow($fahrerListe, $row) ?>
         <?php endforeach; ?>
     </div>
 
-    <?php if (!$saisonGesperrt): ?>
     <template id="fahrerRowTemplate">
         <?= renderFahrerRow($fahrerListe) ?>
     </template>
@@ -553,9 +627,8 @@ document.addEventListener('DOMContentLoaded', () => {
     </button>
 
     <button type="submit" class="btn btn-success mt-2">
-        Speichern
+        Ergebnisse speichern
     </button>
-    <?php endif; ?>
 </form>
 
 <table class="table table-striped">
@@ -587,21 +660,20 @@ document.addEventListener('DOMContentLoaded', () => {
     <td><?= (int)$r['Reifen'] ?></td>
     <td><?= (int)$r['Punkte'] ?></td>
     <td>
-        <?php if (!$saisonGesperrt): ?>
-        <form method="POST" onsubmit="return confirm('Eintrag wirklich löschen?');">
+        <form method="POST"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>
+              onsubmit="return confirm('Eintrag wirklich löschen?');">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
             <input type="hidden" name="rennen" value="<?= $rennenID ?>">
             <input type="hidden" name="delete_id" value="<?= (int)$r['FahrerID'] ?>">
             <button type="submit" class="btn btn-danger btn-sm">Löschen</button>
         </form>
-        <?php else: ?>
-        <span class="text-muted">—</span>
-        <?php endif; ?>
     </td>
 </tr>
 <?php endforeach; ?>
 </tbody>
 </table>
 
+<?php if (!$rennzeitenEmbedded): ?>
 </body>
 </html>
+<?php endif; ?>

@@ -1,20 +1,25 @@
 <?php
 require_once __DIR__ . '/database.php';
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+if (getenv('APP_ENV') === 'dev') {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
+}
+
+$aktuellesJahr = (int)date('Y');
 
 /**
- * Jahre holen
+ * Jahre aus Rennterminen (nicht aus rennzeiten.YY — die Spalte kann leer sein)
  */
-$jahreRes = $mysqli->query("
-    SELECT DISTINCT YY AS Jahr
-    FROM rennzeiten
+$jahreRes = $mysqli->query('
+    SELECT DISTINCT YEAR(RennDatum) AS Jahr
+    FROM rennen
+    WHERE RennDatum IS NOT NULL
     ORDER BY Jahr DESC
-");
+');
 
 if (!$jahreRes) {
-    die("SQL Fehler (Jahre): " . $mysqli->error);
+    die('SQL Fehler (Jahre): ' . $mysqli->error);
 }
 
 $jahre = [];
@@ -22,38 +27,36 @@ while ($j = $jahreRes->fetch_assoc()) {
     $jahre[] = (int)$j['Jahr'];
 }
 
-/**
- * Default Jahr
- */
+if (!in_array($aktuellesJahr, $jahre, true)) {
+    array_unshift($jahre, $aktuellesJahr);
+    rsort($jahre);
+}
+
 $jahr = isset($_GET['jahr'])
-    ? intval($_GET['jahr'])
-    : ($jahre[0] ?? 0);
+    ? (int)$_GET['jahr']
+    : (in_array($aktuellesJahr, $jahre, true) ? $aktuellesJahr : ($jahre[0] ?? $aktuellesJahr));
 
 /**
  * Rennorte
  */
-$orteRes = $mysqli->query("
+$orteStmt = $mysqli->prepare('
     SELECT o.RoID, o.RoName
     FROM rennen r
     JOIN rennorte o ON r.RennOrtID = o.RoID
-    WHERE YEAR(r.RennDatum) = $jahr
+    WHERE YEAR(r.RennDatum) = ?
     GROUP BY o.RoID, o.RoName
     ORDER BY MIN(r.RennDatum)
-");
+');
+$orteStmt->bind_param('i', $jahr);
+$orteStmt->execute();
+$orteRes = $orteStmt->get_result();
 
-if (!$orteRes) {
-    die("SQL Fehler (Rennorte): " . $mysqli->error);
-}
-
-$orte = [];
-while ($o = $orteRes->fetch_assoc()) {
-    $orte[] = $o;
-}
+$orte = $orteRes->fetch_all(MYSQLI_ASSOC);
 
 /**
- * Daten laden
+ * Daten laden — nur abgeschlossene Rennen (rennen.Beendet = 1)
  */
-$sql = "
+$dataStmt = $mysqli->prepare('
     SELECT
         z.FahrerID,
         p.Vorname,
@@ -65,17 +68,12 @@ $sql = "
     FROM rennzeiten z
     JOIN personal p ON z.FahrerID = p.ID
     JOIN rennen r ON z.RennID = r.RennID
-";
-
-if ($jahr > 0) {
-    $sql .= " WHERE z.YY = $jahr";
-}
-
-$res = $mysqli->query($sql);
-
-if (!$res) {
-    die("SQL Fehler (Daten): " . $mysqli->error);
-}
+    WHERE YEAR(r.RennDatum) = ?
+      AND r.Beendet = 1
+');
+$dataStmt->bind_param('i', $jahr);
+$dataStmt->execute();
+$res = $dataStmt->get_result();
 
 /**
  * Matrix bauen
@@ -83,7 +81,6 @@ if (!$res) {
 $matrix = [];
 
 while ($row = $res->fetch_assoc()) {
-
     $fid = $row['FahrerID'];
     $ort = $row['RennOrtID'];
 
@@ -91,26 +88,22 @@ while ($row = $res->fetch_assoc()) {
         $matrix[$fid] = [
             'name' => $row['Vorname'] . ' ' . $row['Nachname'],
             'gesamt' => 0,
-            'daten' => []
+            'daten' => [],
         ];
     }
 
     $matrix[$fid]['daten'][$ort] = [
         'pos' => $row['Pos'],
-        'punkte' => $row['Punkte']
+        'punkte' => $row['Punkte'],
     ];
 
     $matrix[$fid]['gesamt'] += $row['Punkte'];
 }
 
-/**
- * Sortierung
- */
-uasort($matrix, function($a, $b) {
+uasort($matrix, static function (array $a, array $b): int {
     return $b['gesamt'] <=> $a['gesamt'];
 });
 ?>
-
 <!doctype html>
 <html lang="de">
 <head>
@@ -141,26 +134,30 @@ uasort($matrix, function($a, $b) {
 
 <body class="container mt-4">
 
-<h1>Gesamtwertung</h1>
+<h1>Gesamtwertung <?= (int)$jahr ?></h1>
+
+<p class="text-muted mb-3">
+    Es zählen nur Ergebnisse von Rennen, die unter
+    <em>Ergebnisse → Rennen abschließen</em> als abgeschlossen markiert sind.
+</p>
 
 <form method="GET" class="mb-3">
-
     <label class="form-label">Jahr auswählen</label>
 
     <select name="jahr" class="form-select" onchange="this.form.submit()">
-
         <?php foreach ($jahre as $j): ?>
-            <option value="<?= $j ?>" <?= $jahr == $j ? 'selected' : '' ?>>
+            <option value="<?= $j ?>" <?= $jahr === $j ? 'selected' : '' ?>>
                 <?= $j ?>
             </option>
         <?php endforeach; ?>
-
     </select>
-
 </form>
 
-<table class="table table-bordered table-striped">
+<?php if ($orte === []): ?>
+<div class="alert alert-info">Für <?= (int)$jahr ?> sind noch keine Rennen angelegt.</div>
+<?php endif; ?>
 
+<table class="table table-bordered table-striped">
 <thead>
 <tr>
     <th>Platz</th>
@@ -175,23 +172,26 @@ uasort($matrix, function($a, $b) {
 </thead>
 
 <tbody>
-
+<?php if ($matrix === []): ?>
+<tr>
+    <td colspan="<?= 3 + count($orte) ?>" class="text-muted">
+        Noch keine abgeschlossenen Rennen mit Ergebnissen für dieses Jahr.
+    </td>
+</tr>
+<?php else: ?>
 <?php
 $platz = 1;
 $letzte = null;
 $offset = 0;
 ?>
-
 <?php foreach ($matrix as $fahrer): ?>
-
 <tr>
-
     <td>
         <?php
         if ($letzte !== null && $fahrer['gesamt'] < $letzte) {
             $platz += 1 + $offset;
             $offset = 0;
-        } elseif ($letzte !== null && $fahrer['gesamt'] == $letzte) {
+        } elseif ($letzte !== null && $fahrer['gesamt'] === $letzte) {
             $offset++;
         }
 
@@ -203,37 +203,33 @@ $offset = 0;
     <td><?= htmlspecialchars($fahrer['name']) ?></td>
 
     <?php foreach ($orte as $o): ?>
-
         <td>
             <?php
             $d = $fahrer['daten'][$o['RoID']] ?? null;
 
             if ($d) {
-
                 $class = '';
+                if ((int)$d['pos'] === 1) {
+                    $class = 'pos-1';
+                } elseif ((int)$d['pos'] === 2) {
+                    $class = 'pos-2';
+                } elseif ((int)$d['pos'] === 3) {
+                    $class = 'pos-3';
+                }
 
-                if ($d['pos'] == 1) $class = 'pos-1';
-                elseif ($d['pos'] == 2) $class = 'pos-2';
-                elseif ($d['pos'] == 3) $class = 'pos-3';
-
-                echo "<div class='$class'>[" . $d['pos'] . "] " . $d['punkte'] . "</div>";
-
+                echo '<div class="' . htmlspecialchars($class) . '">[' . (int)$d['pos'] . '] ' . (int)$d['punkte'] . '</div>';
             } else {
                 echo '-';
             }
             ?>
         </td>
-
     <?php endforeach; ?>
 
-    <td><b><?= $fahrer['gesamt'] ?></b></td>
-
+    <td><b><?= (int)$fahrer['gesamt'] ?></b></td>
 </tr>
-
 <?php endforeach; ?>
-
+<?php endif; ?>
 </tbody>
-
 </table>
 
 </body>
