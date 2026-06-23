@@ -16,6 +16,8 @@ if (!$rennzeitenEmbedded) {
     require_once __DIR__ . '/database.php';
 }
 
+require_once __DIR__ . '/includes/rennzeiten_scoring.php';
+
 if ($rennzeitenEmbedded) {
     $rennenID = (int)($_GET['id'] ?? $_POST['rennen'] ?? 0);
 } else {
@@ -138,42 +140,13 @@ if (isset($_POST['delete_id'])) {
    HELPERS
 ========================================================= */
 
-function formatZeit($v): string
-{
-    $v = str_pad((string)$v, 6, '0', STR_PAD_LEFT);
-    return substr($v, 0, 2) . ':' . substr($v, 2, 2) . ':' . substr($v, 4, 2);
-}
-
-function parseZeit(string $input): ?int
-{
-    $input = trim($input);
-    if ($input === '') {
-        return null;
-    }
-
-    $p = explode(':', $input);
-    if (count($p) !== 3) {
-        return null;
-    }
-
-    if (!ctype_digit($p[0]) || !ctype_digit($p[1]) || !ctype_digit($p[2])) {
-        return null;
-    }
-
-    return (int)(
-        str_pad($p[0], 2, '0', STR_PAD_LEFT) .
-        str_pad($p[1], 2, '0', STR_PAD_LEFT) .
-        str_pad($p[2], 2, '0', STR_PAD_LEFT)
-    );
-}
-
 function renderFahrerRow(array $fahrerListe, array $row = []): string
 {
     $fid = (int)($row['FahrerID'] ?? 0);
     if (array_key_exists('ZeitRaw', $row)) {
         $zeit = (string)$row['ZeitRaw'];
     } else {
-        $zeit = isset($row['Zeit']) ? formatZeit($row['Zeit']) : '';
+        $zeit = isset($row['Zeit']) ? rennzeitenFormatZeit($row['Zeit']) : '';
     }
     $reifen = (int)($row['Reifen'] ?? 0);
 
@@ -275,21 +248,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             continue;
         }
 
-        $zeit = parseZeit($zeitInput);
+        $zeit = rennzeitenParseZeit($zeitInput);
         if ($zeit === null) {
             $saveErrors[] = 'Ungültige Zeit "' . $zeitInput . '" für Fahrer ID ' . $fid . '.';
             continue;
         }
 
-        $reifen = max(0, (int)($reifenArr[$i] ?? 0));
-        $gzeit = $zeit + ($reifen * 100);
-
         $data[] = [
             'fid' => $fid,
             'vid' => $vidByFahrer[$fid],
             'zeit' => $zeit,
-            'gzeit' => $gzeit,
-            'reifen' => $reifen,
+            'reifen' => max(0, (int)($reifenArr[$i] ?? 0)),
         ];
     }
 
@@ -298,22 +267,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     }
 
     if ($saveErrors === []) {
-        usort($data, static function (array $a, array $b): int {
-            if ($a['gzeit'] === $b['gzeit']) {
-                return $a['fid'] <=> $b['fid'];
-            }
-            return $a['gzeit'] <=> $b['gzeit'];
-        });
-
-        $points = [20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
-        $pos = 0;
-
-        foreach ($data as &$r) {
-            $pos++;
-            $r['pos'] = $pos;
-            $r['punkte'] = $points[$pos - 1] ?? 0;
-        }
-        unset($r);
+        $data = rennzeitenRankResults($data);
 
         $mysqli->begin_transaction();
 
@@ -659,8 +613,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <tr>
     <td><?= (int)$r['Pos'] ?></td>
     <td><?= htmlspecialchars(($r['Nachname'] ?? '') . ' ' . ($r['Vorname'] ?? '')) ?></td>
-    <td><?= formatZeit($r['Zeit']) ?></td>
-    <td><?= formatZeit($r['GZeit']) ?></td>
+    <td><?= rennzeitenFormatZeit($r['Zeit']) ?></td>
+    <td><?= rennzeitenFormatZeit($r['GZeit']) ?></td>
     <td><?= (int)$r['Reifen'] ?></td>
     <td><?= (int)$r['Punkte'] ?></td>
     <td>

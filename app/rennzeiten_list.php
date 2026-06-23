@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/includes/rennzeiten_scoring.php';
 
 if (getenv('APP_ENV') === 'dev') {
     ini_set('display_errors', '1');
@@ -7,12 +8,6 @@ if (getenv('APP_ENV') === 'dev') {
 }
 
 $navCurrent = 'rennzeiten_list.php';
-
-function formatZeit($wert): string
-{
-    $wert = str_pad((string)$wert, 6, '0', STR_PAD_LEFT);
-    return substr($wert, 0, 2) . ':' . substr($wert, 2, 2) . ':' . substr($wert, 4, 2);
-}
 
 $jahre = [];
 $res = $mysqli->query('
@@ -200,9 +195,9 @@ $ausfall = (int)($row['Ausfall'] ?? 0) === 1;
     <td><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
     <td><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
     <td><?= (int)$row['Punkte'] ?></td>
-    <td><?= $ausfall ? 'DNF' : formatZeit($row['Zeit']) ?></td>
+    <td><?= $ausfall ? 'DNF' : rennzeitenFormatZeit($row['Zeit']) ?></td>
     <td><?= (int)$row['Reifen'] ?> (<?= $strafe ?>s)</td>
-    <td><?= $ausfall ? 'DNF' : formatZeit($row['GZeit']) ?></td>
+    <td><?= $ausfall ? 'DNF' : rennzeitenFormatZeit($row['GZeit']) ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody>
