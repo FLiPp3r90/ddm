@@ -144,7 +144,7 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
 ========================================================= */
 
 $stmt = $mysqli->prepare('
-    SELECT r.*, o.RoName
+    SELECT r.*, o.RoName, YEAR(r.RennDatum) AS RennJahr
     FROM rennen r
     LEFT JOIN rennorte o ON r.RennOrtID = o.RoID
     WHERE r.RennID = ?
@@ -155,6 +155,11 @@ $rennen = $stmt->get_result()->fetch_assoc();
 
 if (!$rennen) {
     die('Rennen nicht gefunden');
+}
+
+$rennenJahr = (int)($rennen['RennJahr'] ?? 0);
+if ($rennenJahr <= 0) {
+    die('Ungültiges Renndatum — Jahr konnte nicht aus rennen.RennDatum ermittelt werden.');
 }
 
 /* =========================================================
@@ -254,22 +259,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
         $mysqli->begin_transaction();
 
         try {
+            $jahrStmt = $mysqli->prepare('SELECT YEAR(RennDatum) AS Jahr FROM rennen WHERE RennID = ?');
+            $jahrStmt->bind_param('i', $rennenID);
+            $jahrStmt->execute();
+            $saveJahr = (int)($jahrStmt->get_result()->fetch_assoc()['Jahr'] ?? 0);
+
+            if ($saveJahr <= 0) {
+                throw new RuntimeException('Jahr konnte nicht aus rennen.RennDatum gelesen werden.');
+            }
+
             $stmtIns = $mysqli->prepare('
                 INSERT INTO rennzeiten
-                (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte, YY)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     Zeit     = VALUES(Zeit),
                     GZeit    = VALUES(GZeit),
                     Reifen   = VALUES(Reifen),
                     Pos      = VALUES(Pos),
                     Punkte   = VALUES(Punkte),
-                    VereinID = VALUES(VereinID)
+                    VereinID = VALUES(VereinID),
+                    YY       = VALUES(YY)
             ');
 
             foreach ($data as $r) {
                 $stmtIns->bind_param(
-                    'iiiiiiii',
+                    'iiiiiiiii',
                     $rennenID,
                     $r['fid'],
                     $r['vid'],
@@ -277,7 +292,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
                     $r['gzeit'],
                     $r['reifen'],
                     $r['pos'],
-                    $r['punkte']
+                    $r['punkte'],
+                    $saveJahr
                 );
 
                 if (!$stmtIns->execute()) {
@@ -386,8 +402,7 @@ document.addEventListener('DOMContentLoaded', updateFahrerOptions);
 <body class="container py-4">
 
 <h2 class="mb-3">
-    Ergebnisse: <?= htmlspecialchars($rennen['RoName'] ?? '') ?>
-</h2>
+    Ergebnisse <?= (int)$rennenJahr ?>: <?= htmlspecialchars($rennen['RoName'] ?? '') ?></h2>
 
 <?php if ($saveErrors !== []): ?>
 <div class="alert alert-danger">
