@@ -47,10 +47,15 @@ while ($row = $resRennen->fetch_assoc()) {
     $rennen[] = $row;
 }
 
+$rennIDsInYear = array_map(static fn(array $r): int => (int)$r['RennID'], $rennen);
 $rennID = (int)($_GET['rennen'] ?? 0);
 
-if ($rennID <= 0 && $rennen !== []) {
-    $rennID = (int)$rennen[0]['RennID'];
+if ($rennID <= 0 || !in_array($rennID, $rennIDsInYear, true)) {
+    if ($rennen !== []) {
+        $rennID = (int)$rennen[array_key_last($rennen)]['RennID'];
+    } else {
+        $rennID = 0;
+    }
 }
 
 $rennenInfo = null;
@@ -118,11 +123,11 @@ if ($rennID > 0) {
 
 <p class="text-muted">Nur abgeschlossene Rennen werden angezeigt.</p>
 
-<form method="get" class="row mb-4 g-3">
+<form method="get" class="row mb-4 g-3" id="rennzeitenFilterForm">
 
 <div class="col-md-3">
     <label class="form-label">Jahr</label>
-    <select name="jahr" class="form-select" onchange="this.form.submit()">
+    <select name="jahr" class="form-select" id="jahrSelect">
         <?php if ($jahre === []): ?>
             <option value="<?= (int)$jahr ?>"><?= (int)$jahr ?></option>
         <?php else: ?>
@@ -135,7 +140,7 @@ if ($rennID > 0) {
 
 <div class="col-md-6">
     <label class="form-label">Rennen</label>
-    <select name="rennen" class="form-select" onchange="this.form.submit()" <?= $rennen === [] ? 'disabled' : '' ?>>
+    <select name="rennen" class="form-select" id="rennenSelect" <?= $rennen === [] ? 'disabled' : '' ?>>
         <?php if ($rennen === []): ?>
             <option>Keine abgeschlossenen Rennen</option>
         <?php else: ?>
@@ -150,6 +155,18 @@ if ($rennID > 0) {
 </div>
 
 </form>
+
+<script>
+document.getElementById('jahrSelect')?.addEventListener('change', function () {
+    window.location.href = 'rennzeiten_list.php?jahr=' + encodeURIComponent(this.value);
+});
+
+document.getElementById('rennenSelect')?.addEventListener('change', function () {
+    const jahr = document.getElementById('jahrSelect')?.value ?? '';
+    window.location.href = 'rennzeiten_list.php?jahr=' + encodeURIComponent(jahr)
+        + '&rennen=' + encodeURIComponent(this.value);
+});
+</script>
 
 <?php if ($rennenInfo): ?>
 <div class="card mb-3">
