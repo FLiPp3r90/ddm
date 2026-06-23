@@ -27,7 +27,7 @@ return static function (TestRunner $t): void {
     });
 
     $t->run('calculateGZeit treats DNF as last place sort key', function (TestRunner $t): void {
-        $t->assertSame(PHP_INT_MAX, rennzeitenCalculateGZeit(100, 0, true));
+        $t->assertSame(RENNZEITEN_DNF_ZEIT, rennzeitenCalculateGZeit(100, 0, true));
     });
 
     $t->run('rankResults assigns positions and points', function (TestRunner $t): void {
@@ -79,5 +79,12 @@ return static function (TestRunner $t): void {
         $t->assertSame(2, $ranked[0]['fid']);
         $t->assertSame(1, $ranked[1]['fid']);
         $t->assertTrue($ranked[1]['ausfall']);
+        $t->assertSame(RENNZEITEN_DNF_ZEIT, $ranked[1]['zeit']);
+        $t->assertSame(RENNZEITEN_DNF_ZEIT, $ranked[1]['gzeit']);
+    });
+
+    $t->run('formatResultZeit shows DNF label', function (TestRunner $t): void {
+        $t->assertSame('DNF', rennzeitenFormatResultZeit(999999, true));
+        $t->assertSame('12:34:56', rennzeitenFormatResultZeit(123456, false));
     });
 };

@@ -195,9 +195,9 @@ $ausfall = (int)($row['Ausfall'] ?? 0) === 1;
     <td><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
     <td><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
     <td><?= (int)$row['Punkte'] ?></td>
-    <td><?= $ausfall ? 'DNF' : rennzeitenFormatZeit($row['Zeit']) ?></td>
-    <td><?= (int)$row['Reifen'] ?> (<?= $strafe ?>s)</td>
-    <td><?= $ausfall ? 'DNF' : rennzeitenFormatZeit($row['GZeit']) ?></td>
+    <td><?= rennzeitenFormatResultZeit($row['Zeit'], $ausfall) ?></td>
+    <td><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
+    <td><?= rennzeitenFormatResultZeit($row['GZeit'], $ausfall) ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody>
