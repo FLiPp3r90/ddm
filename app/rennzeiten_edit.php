@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/saison_helper.php';
 
 session_start();
 
@@ -42,11 +43,33 @@ function redirectSelf(int $rennenID): void
 }
 
 /* =========================================================
+   RENNEN (früh laden — Saison-Status für Sperre)
+========================================================= */
+
+$rennen = loadRennen($mysqli, $rennenID);
+
+if (!$rennen) {
+    die('Rennen nicht gefunden');
+}
+
+$rennenJahr = (int)($rennen['SaisonJahr'] ?? 0);
+if ($rennenJahr <= 0) {
+    die('Ungültiges Renndatum — Jahr konnte nicht aus rennen.RennDatum ermittelt werden.');
+}
+
+$saisonGesperrt = (int)($rennen['SaisonAbgeschlossen'] ?? 0) === 1;
+
+/* =========================================================
    DELETE
 ========================================================= */
 
 if (isset($_POST['delete_id'])) {
     verifyCsrf();
+
+    if ($saisonGesperrt) {
+        http_response_code(403);
+        die(saisonGesperrtMeldung($rennenJahr));
+    }
 
     $deleteId = (int)$_POST['delete_id'];
     if ($deleteId > 0) {
@@ -94,7 +117,7 @@ function parseZeit(string $input): ?int
     );
 }
 
-function renderFahrerRow(array $fahrerListe, array $row = []): string
+function renderFahrerRow(array $fahrerListe, array $row = [], bool $readonly = false): string
 {
     $fid = (int)($row['FahrerID'] ?? 0);
     if (array_key_exists('ZeitRaw', $row)) {
@@ -103,6 +126,8 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
         $zeit = isset($row['Zeit']) ? formatZeit($row['Zeit']) : '';
     }
     $reifen = (int)($row['Reifen'] ?? 0);
+    $disabled = $readonly ? ' disabled' : '';
+    $readonlyAttr = $readonly ? ' readonly' : '';
 
     ob_start();
     ?>
@@ -110,7 +135,7 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
         <div class="col-md-4">
             <label class="form-label d-md-none small text-muted mb-1">Fahrer</label>
             <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()"
-                    aria-label="Fahrer">
+                    aria-label="Fahrer"<?= $disabled ?>>
                 <option value="">Fahrer wählen</option>
                 <?php foreach ($fahrerListe as $f): ?>
                     <option value="<?= (int)$f['ID'] ?>" <?= (int)$f['ID'] === $fid ? 'selected' : '' ?>>
@@ -126,7 +151,7 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
                    inputmode="numeric" autocomplete="off" spellcheck="false"
                    maxlength="8" pattern="\d{2}:\d{2}:\d{2}"
                    aria-label="Zeit im Format MM:SS:MI"
-                   value="<?= htmlspecialchars($zeit) ?>">
+                   value="<?= htmlspecialchars($zeit) ?>"<?= $readonlyAttr ?>>
         </div>
 
         <div class="col-md-2">
@@ -134,41 +159,20 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
             <input name="Reifen[]" type="number" min="0" step="1"
                    class="form-control reifen-input text-center" placeholder="0"
                    inputmode="numeric" aria-label="Anzahl Reifen"
-                   value="<?= $reifen > 0 ? $reifen : '' ?>">
+                   value="<?= $reifen > 0 ? $reifen : '' ?>"<?= $readonlyAttr ?>>
         </div>
 
+        <?php if (!$readonly): ?>
         <div class="col-md-2">
             <button type="button" class="btn btn-danger w-100"
                     onclick="this.closest('.row').remove(); updateFahrerOptions();">
                 Entfernen
             </button>
         </div>
+        <?php endif; ?>
     </div>
     <?php
     return ob_get_clean();
-}
-
-/* =========================================================
-   RENNEN
-========================================================= */
-
-$stmt = $mysqli->prepare('
-    SELECT r.*, o.RoName, YEAR(r.RennDatum) AS RennJahr
-    FROM rennen r
-    LEFT JOIN rennorte o ON r.RennOrtID = o.RoID
-    WHERE r.RennID = ?
-');
-$stmt->bind_param('i', $rennenID);
-$stmt->execute();
-$rennen = $stmt->get_result()->fetch_assoc();
-
-if (!$rennen) {
-    die('Rennen nicht gefunden');
-}
-
-$rennenJahr = (int)($rennen['RennJahr'] ?? 0);
-if ($rennenJahr <= 0) {
-    die('Ungültiges Renndatum — Jahr konnte nicht aus rennen.RennDatum ermittelt werden.');
 }
 
 /* =========================================================
@@ -195,6 +199,9 @@ $saveErrors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     verifyCsrf();
 
+    if ($saisonGesperrt) {
+        $saveErrors[] = saisonGesperrtMeldung($rennenJahr);
+    } else {
     $fahrerIDs = $_POST['FahrerID'] ?? [];
     $zeiten = $_POST['Zeit'] ?? [];
     $reifenArr = $_POST['Reifen'] ?? [];
@@ -316,6 +323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             $mysqli->rollback();
             $saveErrors[] = $e->getMessage();
         }
+    }
     }
 }
 
@@ -493,6 +501,13 @@ document.addEventListener('DOMContentLoaded', () => {
     Ergebnisse <?= (int)$rennenJahr ?>: <?= htmlspecialchars($rennen['RoName'] ?? '') ?>
 </h2>
 
+<?php if ($saisonGesperrt): ?>
+<div class="alert alert-warning">
+    <?= htmlspecialchars(saisonGesperrtMeldung($rennenJahr)) ?>
+    Ergebnisse können nur angesehen werden.
+</div>
+<?php endif; ?>
+
 <?php if ($saveErrors !== []): ?>
 <div class="alert alert-danger">
     <ul class="mb-0">
@@ -506,21 +521,24 @@ document.addEventListener('DOMContentLoaded', () => {
 <form method="POST" class="mb-4">
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
     <input type="hidden" name="rennen" value="<?= $rennenID ?>">
+    <?php if (!$saisonGesperrt): ?>
     <input type="hidden" name="save" value="1">
+    <?php endif; ?>
 
     <div class="row g-2 mb-1 d-none d-md-flex text-muted small fw-semibold">
         <div class="col-md-4">Fahrer</div>
         <div class="col-md-3">Zeit (MM:SS:MI)</div>
         <div class="col-md-2">Reifen</div>
-        <div class="col-md-2"></div>
+        <?php if (!$saisonGesperrt): ?><div class="col-md-2"></div><?php endif; ?>
     </div>
 
     <div id="fahrerContainer">
         <?php foreach ($formRows as $row): ?>
-            <?= renderFahrerRow($fahrerListe, $row) ?>
+            <?= renderFahrerRow($fahrerListe, $row, $saisonGesperrt) ?>
         <?php endforeach; ?>
     </div>
 
+    <?php if (!$saisonGesperrt): ?>
     <template id="fahrerRowTemplate">
         <?= renderFahrerRow($fahrerListe) ?>
     </template>
@@ -537,6 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <button type="submit" class="btn btn-success mt-2">
         Speichern
     </button>
+    <?php endif; ?>
 </form>
 
 <table class="table table-striped">
@@ -568,12 +587,16 @@ document.addEventListener('DOMContentLoaded', () => {
     <td><?= (int)$r['Reifen'] ?></td>
     <td><?= (int)$r['Punkte'] ?></td>
     <td>
+        <?php if (!$saisonGesperrt): ?>
         <form method="POST" onsubmit="return confirm('Eintrag wirklich löschen?');">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
             <input type="hidden" name="rennen" value="<?= $rennenID ?>">
             <input type="hidden" name="delete_id" value="<?= (int)$r['FahrerID'] ?>">
             <button type="submit" class="btn btn-danger btn-sm">Löschen</button>
         </form>
+        <?php else: ?>
+        <span class="text-muted">—</span>
+        <?php endif; ?>
     </td>
 </tr>
 <?php endforeach; ?>
