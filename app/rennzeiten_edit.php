@@ -106,9 +106,11 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
 
     ob_start();
     ?>
-    <div class="row g-2 mb-2 align-items-end">
+    <div class="row g-2 mb-3 align-items-end fahrer-row">
         <div class="col-md-4">
-            <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()">
+            <label class="form-label d-md-none small text-muted mb-1">Fahrer</label>
+            <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()"
+                    aria-label="Fahrer">
                 <option value="">Fahrer wählen</option>
                 <?php foreach ($fahrerListe as $f): ?>
                     <option value="<?= (int)$f['ID'] ?>" <?= (int)$f['ID'] === $fid ? 'selected' : '' ?>>
@@ -119,13 +121,20 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
         </div>
 
         <div class="col-md-3">
-            <input name="Zeit[]" class="form-control" placeholder="MM:SS:MI"
+            <label class="form-label d-md-none small text-muted mb-1">Zeit (MM:SS:MI)</label>
+            <input name="Zeit[]" class="form-control zeit-input" placeholder="00:00:00"
+                   inputmode="numeric" autocomplete="off" spellcheck="false"
+                   maxlength="8" pattern="\d{2}:\d{2}:\d{2}"
+                   aria-label="Zeit im Format MM:SS:MI"
                    value="<?= htmlspecialchars($zeit) ?>">
         </div>
 
         <div class="col-md-2">
-            <input name="Reifen[]" type="number" min="0" class="form-control" placeholder="Reifen"
-                   value="<?= $reifen ?>">
+            <label class="form-label d-md-none small text-muted mb-1">Reifen</label>
+            <input name="Reifen[]" type="number" min="0" step="1"
+                   class="form-control reifen-input text-center" placeholder="0"
+                   inputmode="numeric" aria-label="Anzahl Reifen"
+                   value="<?= $reifen > 0 ? $reifen : '' ?>">
         </div>
 
         <div class="col-md-2">
@@ -366,8 +375,79 @@ $usedFahrer = array_map(static fn(array $row): int => (int)$row['FahrerID'], $da
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 
+<style>
+.zeit-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.06em;
+    max-width: 9rem;
+}
+
+.reifen-input {
+    max-width: 5.5rem;
+}
+
+.zeit-input:focus,
+.reifen-input:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
+}
+
+.zeit-input.is-invalid {
+    border-color: #dc3545;
+}
+</style>
+
 <script>
 let usedFahrer = <?= json_encode($usedFahrer, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+
+function formatZeitInput(input) {
+    const digits = input.value.replace(/\D/g, '').slice(0, 6);
+    let formatted = '';
+
+    if (digits.length <= 2) {
+        formatted = digits;
+    } else if (digits.length <= 4) {
+        formatted = digits.slice(0, 2) + ':' + digits.slice(2);
+    } else {
+        formatted = digits.slice(0, 2) + ':' + digits.slice(2, 4) + ':' + digits.slice(4);
+    }
+
+    input.value = formatted;
+    input.classList.toggle('is-invalid', formatted.length > 0 && formatted.length < 8);
+}
+
+function normalizeZeitInput(input) {
+    const digits = input.value.replace(/\D/g, '');
+    if (digits.length === 0) {
+        input.classList.remove('is-invalid');
+        return;
+    }
+
+    const padded = digits.padStart(6, '0').slice(0, 6);
+    input.value = padded.slice(0, 2) + ':' + padded.slice(2, 4) + ':' + padded.slice(4);
+    input.classList.remove('is-invalid');
+}
+
+function attachRowBehavior(row) {
+    const zeitInput = row.querySelector('.zeit-input');
+    if (zeitInput && !zeitInput.dataset.bound) {
+        zeitInput.dataset.bound = '1';
+        zeitInput.addEventListener('input', () => formatZeitInput(zeitInput));
+        zeitInput.addEventListener('blur', () => normalizeZeitInput(zeitInput));
+        zeitInput.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            zeitInput.value = text.replace(/\D/g, '').slice(0, 6);
+            formatZeitInput(zeitInput);
+            normalizeZeitInput(zeitInput);
+        });
+    }
+}
+
+function initAllRows() {
+    document.querySelectorAll('.fahrer-row').forEach(attachRowBehavior);
+}
 
 function updateFahrerOptions() {
     const selects = document.querySelectorAll('select[name="FahrerID[]"]');
@@ -390,11 +470,19 @@ function updateFahrerOptions() {
 
 function addFahrer() {
     const template = document.getElementById('fahrerRowTemplate');
-    document.getElementById('fahrerContainer').appendChild(template.content.cloneNode(true));
+    const row = template.content.querySelector('.fahrer-row').cloneNode(true);
+    document.getElementById('fahrerContainer').appendChild(row);
+    attachRowBehavior(row);
     updateFahrerOptions();
+
+    const select = row.querySelector('select[name="FahrerID[]"]');
+    if (select) select.focus();
 }
 
-document.addEventListener('DOMContentLoaded', updateFahrerOptions);
+document.addEventListener('DOMContentLoaded', () => {
+    initAllRows();
+    updateFahrerOptions();
+});
 </script>
 
 </head>
@@ -402,7 +490,8 @@ document.addEventListener('DOMContentLoaded', updateFahrerOptions);
 <body class="container py-4">
 
 <h2 class="mb-3">
-    Ergebnisse <?= (int)$rennenJahr ?>: <?= htmlspecialchars($rennen['RoName'] ?? '') ?></h2>
+    Ergebnisse <?= (int)$rennenJahr ?>: <?= htmlspecialchars($rennen['RoName'] ?? '') ?>
+</h2>
 
 <?php if ($saveErrors !== []): ?>
 <div class="alert alert-danger">
@@ -419,6 +508,13 @@ document.addEventListener('DOMContentLoaded', updateFahrerOptions);
     <input type="hidden" name="rennen" value="<?= $rennenID ?>">
     <input type="hidden" name="save" value="1">
 
+    <div class="row g-2 mb-1 d-none d-md-flex text-muted small fw-semibold">
+        <div class="col-md-4">Fahrer</div>
+        <div class="col-md-3">Zeit (MM:SS:MI)</div>
+        <div class="col-md-2">Reifen</div>
+        <div class="col-md-2"></div>
+    </div>
+
     <div id="fahrerContainer">
         <?php foreach ($formRows as $row): ?>
             <?= renderFahrerRow($fahrerListe, $row) ?>
@@ -428,6 +524,11 @@ document.addEventListener('DOMContentLoaded', updateFahrerOptions);
     <template id="fahrerRowTemplate">
         <?= renderFahrerRow($fahrerListe) ?>
     </template>
+
+    <p class="form-text mt-2 mb-2">
+        Zeit nur mit Ziffern eingeben — Doppelpunkte werden automatisch gesetzt (z.&nbsp;B. <kbd>123456</kbd> → <kbd>12:34:56</kbd>).
+        Reifen-Strafe: +1 Sekunde pro Reifen.
+    </p>
 
     <button type="button" class="btn btn-secondary mt-2" onclick="addFahrer()">
         + Fahrer hinzufügen
