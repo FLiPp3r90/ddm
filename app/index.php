@@ -82,8 +82,12 @@ body {
                 📍 Rennorte
             </a>
 
-            <a href="rennen_list.php" class="btn btn-outline-secondary w-100">
+            <a href="rennen_list.php" class="btn btn-outline-secondary w-100 mb-2">
                 🏁 Rennen
+            </a>
+
+            <a href="saison_admin.php" class="btn btn-outline-warning w-100">
+                🏆 Saisons abschließen
             </a>
         </div>
     </div>
