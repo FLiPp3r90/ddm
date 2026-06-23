@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/database.php';
+<?php require __DIR__ . '/nav.php'; ?>
 
 function esc($val) { return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8'); }
 

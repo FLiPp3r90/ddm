@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS saisons (
+    Jahr SMALLINT NOT NULL PRIMARY KEY,
+    Abgeschlossen TINYINT(1) NOT NULL DEFAULT 0,
+    AbgeschlossenAm DATETIME NULL
+);

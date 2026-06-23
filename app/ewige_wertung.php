@@ -6,6 +6,8 @@ if (getenv('APP_ENV') === 'dev') {
     error_reporting(E_ALL);
 }
 
+$navCurrent = 'ewige_wertung.php';
+
 /**
  * EWIGE WERTUNG (All-Time Ranking + Titel aus Jahreswertung)
  * Jahr immer aus rennen.RennDatum — nicht aus rennzeiten.YY
@@ -103,6 +105,8 @@ while ($r = $res->fetch_assoc()) {
 </head>
 
 <body class="container mt-4">
+
+<?php require __DIR__ . '/includes/nav.php'; ?>
 
 <h1 class="mb-2">Ewige Wertung</h1>
 <p class="text-muted mb-4">

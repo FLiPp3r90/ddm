@@ -90,6 +90,8 @@ if (!$jahreRes) {
 }
 
 $jahre = $jahreRes->fetch_all(MYSQLI_ASSOC);
+
+$navCurrent = 'saison_admin.php';
 ?>
 <!doctype html>
 <html lang="de">
@@ -100,9 +102,10 @@ $jahre = $jahreRes->fetch_all(MYSQLI_ASSOC);
 </head>
 <body class="container py-4">
 
+<?php require __DIR__ . '/includes/nav.php'; ?>
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="mb-0">Saisons verwalten</h1>
-    <a href="ewige_wertung.php" class="btn btn-outline-secondary">← Ewige Wertung</a>
 </div>
 
 <p class="text-muted">

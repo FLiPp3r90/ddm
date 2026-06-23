@@ -544,6 +544,10 @@ document.addEventListener('DOMContentLoaded', () => {
 </head>
 
 <body class="container py-4">
+<?php
+    $navCurrent = 'rennzeiten_list.php';
+    require __DIR__ . '/includes/nav.php';
+?>
 <?php endif; ?>
 
 <h2 class="mb-2">

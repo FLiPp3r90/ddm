@@ -6,6 +6,8 @@ if (getenv('APP_ENV') === 'dev') {
     error_reporting(E_ALL);
 }
 
+$navCurrent = 'gesamtwertung.php';
+
 $aktuellesJahr = (int)date('Y');
 
 /**
@@ -133,6 +135,8 @@ uasort($matrix, static function (array $a, array $b): int {
 </head>
 
 <body class="container mt-4">
+
+<?php require __DIR__ . '/includes/nav.php'; ?>
 
 <h1>Gesamtwertung <?= (int)$jahr ?></h1>
 

@@ -1,180 +1,264 @@
 <?php
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/saison_helper.php';
 
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+session_start();
 
-function esc($v) {
-    return htmlspecialchars($v ?? '', ENT_QUOTES, 'UTF-8');
+if (getenv('APP_ENV') === 'dev') {
+    ini_set('display_errors', '1');
+    error_reporting(E_ALL);
 }
 
-$error = null;
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
-/**
- * ID holen
- */
-$id = intval($_GET['id'] ?? ($_POST['id'] ?? 0));
+function csrfToken(): string
+{
+    return $_SESSION['csrf_token'];
+}
 
-/**
- * SPEICHERN
- */
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-    $id = intval($_POST['id'] ?? 0);
-
-    $RennOrtID = intval($_POST['RennOrtID'] ?? 0);
-    $RennDatum = $mysqli->real_escape_string($_POST['RennDatum'] ?? '');
-    $RennZeit  = $mysqli->real_escape_string($_POST['RennZeit'] ?? '');
-    $Aktiv     = isset($_POST['Aktiv']) ? 1 : 0;
-
-    if ($RennOrtID <= 0 || $RennDatum === '') {
-        $error = "Bitte Rennort und Datum ausfüllen";
-    } else {
-
-        if ($id > 0) {
-
-            $sql = "
-                UPDATE rennen SET
-                    RennOrtID = $RennOrtID,
-                    RennDatum = '$RennDatum',
-                    RennZeit = '$RennZeit',
-                    Aktiv = $Aktiv
-                WHERE RennID = $id
-            ";
-
-        } else {
-
-            $sql = "
-                INSERT INTO rennen
-                (RennOrtID, RennDatum, RennZeit, Aktiv)
-                VALUES
-                ($RennOrtID, '$RennDatum', '$RennZeit', $Aktiv)
-            ";
-        }
-
-        if ($mysqli->query($sql)) {
-            header("Location: rennen_list.php");
-            exit;
-        } else {
-            $error = $mysqli->error;
-        }
+function verifyCsrf(): void
+{
+    $token = $_POST['csrf_token'] ?? '';
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(403);
+        die('Ungültiges Sicherheitstoken. Bitte Seite neu laden.');
     }
 }
 
-/**
- * LADEN
- */
-$data = [
-    'RennID' => 0,
+$rennenID = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+$isNew = $rennenID <= 0;
+
+$isErgebnissePost = $_SERVER['REQUEST_METHOD'] === 'POST'
+    && (isset($_POST['save']) || isset($_POST['delete_id']) || isset($_POST['toggle_beendet']));
+
+if (!$isNew && $isErgebnissePost) {
+    if (!defined('RENZEITEN_EMBEDDED')) {
+        define('RENZEITEN_EMBEDDED', true);
+    }
+    include __DIR__ . '/rennzeiten_edit.php';
+    exit;
+}
+
+$orte = $mysqli->query('
+    SELECT RoID, RoName FROM rennorte ORDER BY RoName
+')->fetch_all(MYSQLI_ASSOC);
+
+$error = '';
+$message = '';
+$rennen = null;
+$editable = true;
+
+if (!$isNew) {
+    $rennen = loadRennen($mysqli, $rennenID);
+    if (!$rennen) {
+        die('Rennen nicht gefunden');
+    }
+    $editable = (int)$rennen['SaisonAbgeschlossen'] !== 1;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
+    verifyCsrf();
+
+    if (!$isNew && !isRennenEditable($mysqli, $rennenID)) {
+        $error = saisonGesperrtMeldung((int)($rennen['SaisonJahr'] ?? 0));
+        $editable = false;
+    } else {
+        $rennOrtID = (int)($_POST['RennOrtID'] ?? 0);
+        $rennDatum = trim((string)($_POST['RennDatum'] ?? ''));
+        $rennZeit = trim((string)($_POST['RennZeit'] ?? '00:00'));
+        $aktiv = isset($_POST['Aktiv']) ? 1 : 0;
+
+        if ($rennOrtID <= 0) {
+            $error = 'Bitte einen Rennort wählen.';
+        } elseif ($rennDatum === '') {
+            $error = 'Bitte ein Renndatum eingeben.';
+        } else {
+            $zielJahr = (int)date('Y', strtotime($rennDatum));
+
+            if ($zielJahr <= 0) {
+                $error = 'Ungültiges Renndatum.';
+            } elseif (saisonAbgeschlossen($mysqli, $zielJahr)) {
+                $error = saisonGesperrtMeldung($zielJahr)
+                    . ' Ein Rennen kann nicht in einer abgeschlossenen Saison angelegt oder verschoben werden.';
+            } else {
+                if (strlen($rennZeit) === 5) {
+                    $rennZeit .= ':00';
+                }
+
+                if ($isNew) {
+                    $stmt = $mysqli->prepare('
+                        INSERT INTO rennen (RennOrtID, RennDatum, RennZeit, Aktiv)
+                        VALUES (?, ?, ?, ?)
+                    ');
+                    $stmt->bind_param('issi', $rennOrtID, $rennDatum, $rennZeit, $aktiv);
+                } else {
+                    $stmt = $mysqli->prepare('
+                        UPDATE rennen
+                        SET RennOrtID = ?, RennDatum = ?, RennZeit = ?, Aktiv = ?
+                        WHERE RennID = ?
+                    ');
+                    $stmt->bind_param('issii', $rennOrtID, $rennDatum, $rennZeit, $aktiv, $rennenID);
+                }
+
+                if ($stmt->execute()) {
+                    if ($isNew) {
+                        header('Location: rennen_edit.php?id=' . $stmt->insert_id . '&saved=1');
+                    } else {
+                        header('Location: rennen_edit.php?id=' . $rennenID . '&saved=1');
+                    }
+                    exit;
+                }
+
+                $error = 'Speichern fehlgeschlagen: ' . $stmt->error;
+            }
+        }
+    }
+
+    if (!$isNew && $rennen) {
+        $rennen['RennOrtID'] = (int)($_POST['RennOrtID'] ?? $rennen['RennOrtID']);
+        $rennen['RennDatum'] = $_POST['RennDatum'] ?? $rennen['RennDatum'];
+        $rennen['RennZeit'] = $_POST['RennZeit'] ?? $rennen['RennZeit'];
+        $rennen['Aktiv'] = isset($_POST['Aktiv']) ? 1 : 0;
+    } elseif ($isNew && $error !== '') {
+        $rennen = [
+            'RennOrtID' => (int)($_POST['RennOrtID'] ?? 0),
+            'RennDatum' => $_POST['RennDatum'] ?? '',
+            'RennZeit' => $_POST['RennZeit'] ?? '00:00',
+            'Aktiv' => isset($_POST['Aktiv']) ? 1 : 0,
+            'RoName' => '',
+            'SaisonJahr' => 0,
+            'SaisonAbgeschlossen' => 0,
+        ];
+    }
+}
+
+if (!$isNew && $rennen === null) {
+    $rennen = loadRennen($mysqli, $rennenID);
+    $editable = $rennen && (int)$rennen['SaisonAbgeschlossen'] !== 1;
+}
+
+if (isset($_GET['saved'])) {
+    $message = 'Rennen gespeichert.';
+}
+
+$form = $rennen ?? [
     'RennOrtID' => 0,
-    'RennDatum' => '',
-    'RennZeit' => '',
-    'Aktiv' => 1
+    'RennDatum' => date('Y-m-d'),
+    'RennZeit' => '10:00:00',
+    'Aktiv' => 1,
+    'RoName' => '',
+    'SaisonJahr' => (int)date('Y'),
+    'SaisonAbgeschlossen' => 0,
 ];
 
-if ($id > 0) {
-
-    $res = $mysqli->query("SELECT * FROM rennen WHERE RennID = $id");
-
-    if (!$res) {
-        die("SQL Fehler: " . $mysqli->error);
-    }
-
-    $row = $res->fetch_assoc();
-
-    if (!$row) {
-        die("Rennen nicht gefunden");
-    }
-
-    $data = $row;
-}
-
-/**
- * Rennorte für Dropdown
- */
-$orteRes = $mysqli->query("
-    SELECT RoID, RoName
-    FROM rennorte
-    ORDER BY RoName
-");
-
-if (!$orteRes) {
-    die("SQL Fehler (Rennorte): " . $mysqli->error);
-}
-
-$orte = [];
-while ($o = $orteRes->fetch_assoc()) {
-    $orte[] = $o;
-}
+$gesperrt = !$isNew && (int)($form['SaisonAbgeschlossen'] ?? 0) === 1;
+$readonly = $gesperrt || !$editable;
+$navCurrent = 'rennen_list.php';
 ?>
-
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <title>Rennen <?= $id > 0 ? 'bearbeiten' : 'anlegen' ?></title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<meta charset="UTF-8">
+<title><?= $isNew ? 'Neues Rennen' : 'Rennen bearbeiten' ?></title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body class="container mt-4">
+<body class="container py-4">
 
-<h2>Rennen <?= $id > 0 ? 'bearbeiten' : 'anlegen' ?></h2>
+<?php require __DIR__ . '/includes/nav.php'; ?>
 
-<?php if ($error): ?>
-<div class="alert alert-danger">
-    <?= esc($error) ?>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0"><?= $isNew ? 'Neues Rennen' : 'Rennen bearbeiten' ?></h1>
+</div>
+
+<?php if ($message !== ''): ?>
+<div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
+<?php endif; ?>
+
+<?php if ($error !== ''): ?>
+<div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
+<?php endif; ?>
+
+<?php if ($gesperrt): ?>
+<div class="alert alert-warning">
+    <?= htmlspecialchars(saisonGesperrtMeldung((int)$form['SaisonJahr'])) ?>
+    Stammdaten dieses Rennens können nur angesehen werden. Ergebnisse können weiter unten bearbeitet werden.
 </div>
 <?php endif; ?>
 
-<form method="post">
+<form method="POST" id="rennen-stammdaten">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
+    <input type="hidden" name="id" value="<?= $rennenID ?>">
 
-<input type="hidden" name="id" value="<?= $data['RennID'] ?>">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Rennort</label>
+            <select name="RennOrtID" class="form-select" required <?= $readonly ? 'disabled' : '' ?>>
+                <option value="">Bitte wählen</option>
+                <?php foreach ($orte as $o): ?>
+                    <option value="<?= (int)$o['RoID'] ?>"
+                        <?= (int)$form['RennOrtID'] === (int)$o['RoID'] ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($o['RoName']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <?php if ($readonly): ?>
+                <input type="hidden" name="RennOrtID" value="<?= (int)$form['RennOrtID'] ?>">
+            <?php endif; ?>
+        </div>
 
-<!-- Rennort -->
-<div class="mb-3">
-    <label class="form-label">Rennort</label>
-    <select name="RennOrtID" class="form-select" required>
-        <option value="">Bitte wählen</option>
-        <?php foreach ($orte as $o): ?>
-            <option value="<?= $o['RoID'] ?>"
-                <?= $data['RennOrtID'] == $o['RoID'] ? 'selected' : '' ?>>
-                <?= esc($o['RoName']) ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-</div>
+        <div class="col-md-3">
+            <label class="form-label">Datum</label>
+            <input type="date" name="RennDatum" class="form-control" required
+                   value="<?= htmlspecialchars(substr((string)$form['RennDatum'], 0, 10)) ?>"
+                   <?= $readonly ? 'readonly' : '' ?>>
+        </div>
 
-<!-- Datum -->
-<div class="mb-3">
-    <label class="form-label">Datum</label>
-    <input type="date"
-           name="RennDatum"
-           class="form-control"
-           value="<?= esc($data['RennDatum']) ?>"
-           required>
-</div>
+        <div class="col-md-3">
+            <label class="form-label">Zeit</label>
+            <input type="time" name="RennZeit" class="form-control" required
+                   value="<?= htmlspecialchars(substr((string)$form['RennZeit'], 0, 5)) ?>"
+                   <?= $readonly ? 'readonly' : '' ?>>
+        </div>
 
-<!-- Zeit -->
-<div class="mb-3">
-    <label class="form-label">Zeit</label>
-    <input type="time"
-           name="RennZeit"
-           class="form-control"
-           value="<?= esc($data['RennZeit']) ?>">
-</div>
+        <div class="col-md-3">
+            <label class="form-label">Saison</label>
+            <input type="text" class="form-control" readonly
+                   value="<?= (int)($form['SaisonJahr'] ?? 0) ?: '—' ?>">
+        </div>
 
-<!-- Aktiv -->
-<div class="form-check mb-3">
-    <input type="checkbox"
-           name="Aktiv"
-           class="form-check-input"
-           <?= $data['Aktiv'] ? 'checked' : '' ?>>
-    <label class="form-check-label">Aktiv</label>
-</div>
+        <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check">
+                <input type="checkbox" name="Aktiv" class="form-check-input" id="aktiv"
+                       <?= (int)($form['Aktiv'] ?? 1) === 1 ? 'checked' : '' ?>
+                       <?= $readonly ? 'disabled' : '' ?>>
+                <label class="form-check-label" for="aktiv">Aktiv</label>
+            </div>
+            <?php if ($readonly && (int)($form['Aktiv'] ?? 0) === 1): ?>
+                <input type="hidden" name="Aktiv" value="1">
+            <?php endif; ?>
+        </div>
+    </div>
 
-<button class="btn btn-success">Speichern</button>
-<a href="rennen_list.php" class="btn btn-secondary">Abbrechen</a>
-
+    <div class="mt-4">
+        <?php if (!$readonly): ?>
+            <button type="submit" class="btn btn-success">Rennen speichern</button>
+        <?php endif; ?>
+    </div>
 </form>
+
+<?php if (!$isNew): ?>
+<hr class="my-5">
+<div id="ergebnisse">
+<?php
+if (!defined('RENZEITEN_EMBEDDED')) {
+    define('RENZEITEN_EMBEDDED', true);
+}
+include __DIR__ . '/rennzeiten_edit.php';
+?>
+</div>
+<?php endif; ?>
 
 </body>
 </html>
