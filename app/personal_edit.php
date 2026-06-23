@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/database.php';
-<?php require __DIR__ . '/nav.php'; ?>
+$navCurrent = 'personal_edit.php';
 
 function esc($val) { return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8'); }
 
@@ -49,6 +49,8 @@ $vereine = $mysqli->query("SELECT VereinID, Name FROM vereine ORDER BY Name")->f
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="container mt-4">
+<?php require __DIR__ . '/includes/nav.php'; ?>
+
   <h2>Fahrer <?= $id>0 ? 'bearbeiten' : 'anlegen' ?></h2>
   <?php if(isset($fehlermeldung)): ?>
     <div class="alert alert-danger"><?= esc($fehlermeldung) ?></div>
