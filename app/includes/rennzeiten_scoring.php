@@ -2,6 +2,9 @@
 
 const RENNZEITEN_POINTS = [20, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 
+/** Default stored time for DNF drivers (99:99:99) — sorts last in rankings. */
+const RENNZEITEN_DNF_ZEIT = 999999;
+
 function rennzeitenFormatZeit($v): string
 {
     $v = str_pad((string)$v, 6, '0', STR_PAD_LEFT);
@@ -32,10 +35,19 @@ function rennzeitenParseZeit(string $input): ?int
     );
 }
 
+function rennzeitenFormatResultZeit($v, bool $ausfall = false): string
+{
+    if ($ausfall) {
+        return 'DNF';
+    }
+
+    return rennzeitenFormatZeit($v);
+}
+
 function rennzeitenCalculateGZeit(int $zeit, int $reifen, bool $ausfall = false): int
 {
     if ($ausfall) {
-        return PHP_INT_MAX;
+        return RENNZEITEN_DNF_ZEIT;
     }
 
     return $zeit + (max(0, $reifen) * 100);
@@ -58,6 +70,11 @@ function rennzeitenRankResults(array $entries): array
         $reifen = max(0, (int)($entry['reifen'] ?? 0));
         $zeit = (int)($entry['zeit'] ?? 0);
         $ausfall = !empty($entry['ausfall']);
+
+        if ($ausfall) {
+            $zeit = RENNZEITEN_DNF_ZEIT;
+            $reifen = 0;
+        }
 
         $data[] = [
             'fid' => $fid,

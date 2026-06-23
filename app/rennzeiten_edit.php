@@ -143,17 +143,22 @@ if (isset($_POST['delete_id'])) {
 function renderFahrerRow(array $fahrerListe, array $row = []): string
 {
     $fid = (int)($row['FahrerID'] ?? 0);
-    if (array_key_exists('ZeitRaw', $row)) {
+    $ausfall = !empty($row['AusfallRaw']) || (int)($row['Ausfall'] ?? 0) === 1;
+
+    if ($ausfall) {
+        $zeit = '';
+    } elseif (array_key_exists('ZeitRaw', $row)) {
         $zeit = (string)$row['ZeitRaw'];
     } else {
         $zeit = isset($row['Zeit']) ? rennzeitenFormatZeit($row['Zeit']) : '';
     }
-    $reifen = (int)($row['Reifen'] ?? 0);
+
+    $reifen = $ausfall ? 0 : (int)($row['Reifen'] ?? 0);
 
     ob_start();
     ?>
     <div class="row g-2 mb-3 align-items-end fahrer-row">
-        <div class="col-md-4">
+        <div class="col-md-3">
             <label class="form-label d-md-none small text-muted mb-1">Fahrer</label>
             <select name="FahrerID[]" class="form-select" onchange="updateFahrerOptions()"
                     aria-label="Fahrer">
@@ -166,13 +171,13 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
             </select>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label d-md-none small text-muted mb-1">Zeit (MM:SS:MI)</label>
             <input name="Zeit[]" class="form-control zeit-input" placeholder="00:00:00"
                    inputmode="numeric" autocomplete="off" spellcheck="false"
                    maxlength="8" pattern="\d{2}:\d{2}:\d{2}"
                    aria-label="Zeit im Format MM:SS:MI"
-                   value="<?= htmlspecialchars($zeit) ?>">
+                   value="<?= htmlspecialchars($zeit) ?>"<?= $ausfall ? ' readonly' : '' ?>>
         </div>
 
         <div class="col-md-2">
@@ -180,7 +185,14 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
             <input name="Reifen[]" type="number" min="0" step="1"
                    class="form-control reifen-input text-center" placeholder="0"
                    inputmode="numeric" aria-label="Anzahl Reifen"
-                   value="<?= $reifen > 0 ? $reifen : '' ?>">
+                   value="<?= $reifen > 0 ? $reifen : '' ?>"<?= $ausfall ? ' readonly' : '' ?>>
+        </div>
+
+        <div class="col-md-1 text-center">
+            <label class="form-label d-md-none small text-muted mb-1">DNF</label>
+            <input type="hidden" name="Ausfall[]" class="ausfall-value" value="<?= $ausfall ? '1' : '0' ?>">
+            <input type="checkbox" class="form-check-input dnf-checkbox mt-2"
+                   aria-label="Did not finish"<?= $ausfall ? ' checked' : '' ?>>
         </div>
 
         <div class="col-md-2">
@@ -221,6 +233,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     $fahrerIDs = $_POST['FahrerID'] ?? [];
     $zeiten = $_POST['Zeit'] ?? [];
     $reifenArr = $_POST['Reifen'] ?? [];
+    $ausfallArr = $_POST['Ausfall'] ?? [];
 
     $data = [];
     $seenFahrer = [];
@@ -242,9 +255,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             continue;
         }
 
+        $ausfall = (int)($ausfallArr[$i] ?? 0) === 1;
+
+        if ($ausfall) {
+            $data[] = [
+                'fid' => $fid,
+                'vid' => $vidByFahrer[$fid],
+                'zeit' => RENNZEITEN_DNF_ZEIT,
+                'reifen' => 0,
+                'ausfall' => true,
+            ];
+            continue;
+        }
+
         $zeitInput = trim((string)($zeiten[$i] ?? ''));
         if ($zeitInput === '') {
-            $saveErrors[] = 'Bitte Zeit für Fahrer ID ' . $fid . ' eingeben.';
+            $saveErrors[] = 'Bitte Zeit für Fahrer ID ' . $fid . ' eingeben oder DNF aktivieren.';
             continue;
         }
 
@@ -259,6 +285,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             'vid' => $vidByFahrer[$fid],
             'zeit' => $zeit,
             'reifen' => max(0, (int)($reifenArr[$i] ?? 0)),
+            'ausfall' => false,
         ];
     }
 
@@ -283,8 +310,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
 
             $stmtIns = $mysqli->prepare('
                 INSERT INTO rennzeiten
-                (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte, YY)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte, YY, Ausfall)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     Zeit     = VALUES(Zeit),
                     GZeit    = VALUES(GZeit),
@@ -292,12 +319,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
                     Pos      = VALUES(Pos),
                     Punkte   = VALUES(Punkte),
                     VereinID = VALUES(VereinID),
-                    YY       = VALUES(YY)
+                    YY       = VALUES(YY),
+                    Ausfall  = VALUES(Ausfall)
             ');
 
             foreach ($data as $r) {
+                $ausfall = !empty($r['ausfall']) ? 1 : 0;
                 $stmtIns->bind_param(
-                    'iiiiiiiii',
+                    'iiiiiiiiii',
                     $rennenID,
                     $r['fid'],
                     $r['vid'],
@@ -306,7 +335,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
                     $r['reifen'],
                     $r['pos'],
                     $r['punkte'],
-                    $saveJahr
+                    $saveJahr,
+                    $ausfall
                 );
 
                 if (!$stmtIns->execute()) {
@@ -349,6 +379,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveError
     $fahrerIDs = $_POST['FahrerID'] ?? [];
     $zeiten = $_POST['Zeit'] ?? [];
     $reifenArr = $_POST['Reifen'] ?? [];
+    $ausfallArr = $_POST['Ausfall'] ?? [];
 
     foreach ($fahrerIDs as $i => $fidRaw) {
         $fid = (int)$fidRaw;
@@ -360,6 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveError
             'FahrerID' => $fid,
             'ZeitRaw' => trim((string)($zeiten[$i] ?? '')),
             'Reifen' => max(0, (int)($reifenArr[$i] ?? 0)),
+            'AusfallRaw' => (int)($ausfallArr[$i] ?? 0) === 1,
         ];
     }
 }
@@ -402,8 +434,10 @@ if (!$rennzeitenEmbedded):
     box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.2);
 }
 
-.zeit-input.is-invalid {
-    border-color: #dc3545;
+.zeit-input:read-only,
+.reifen-input:read-only {
+    background-color: #e9ecef;
+    cursor: not-allowed;
 }
 </style>
 
@@ -438,6 +472,33 @@ function normalizeZeitInput(input) {
     input.classList.remove('is-invalid');
 }
 
+function updateDnfRow(row) {
+    const checkbox = row.querySelector('.dnf-checkbox');
+    const hidden = row.querySelector('.ausfall-value');
+    const zeitInput = row.querySelector('.zeit-input');
+    const reifenInput = row.querySelector('.reifen-input');
+    const isDnf = checkbox && checkbox.checked;
+
+    if (hidden) {
+        hidden.value = isDnf ? '1' : '0';
+    }
+
+    if (zeitInput) {
+        zeitInput.readOnly = isDnf;
+        if (isDnf) {
+            zeitInput.value = '';
+            zeitInput.classList.remove('is-invalid');
+        }
+    }
+
+    if (reifenInput) {
+        reifenInput.readOnly = isDnf;
+        if (isDnf) {
+            reifenInput.value = '';
+        }
+    }
+}
+
 function attachRowBehavior(row) {
     const zeitInput = row.querySelector('.zeit-input');
     if (zeitInput && !zeitInput.dataset.bound) {
@@ -451,6 +512,13 @@ function attachRowBehavior(row) {
             formatZeitInput(zeitInput);
             normalizeZeitInput(zeitInput);
         });
+    }
+
+    const dnfCheckbox = row.querySelector('.dnf-checkbox');
+    if (dnfCheckbox && !dnfCheckbox.dataset.bound) {
+        dnfCheckbox.dataset.bound = '1';
+        dnfCheckbox.addEventListener('change', () => updateDnfRow(row));
+        updateDnfRow(row);
     }
 }
 
@@ -559,9 +627,10 @@ document.addEventListener('DOMContentLoaded', () => {
     <input type="hidden" name="save" value="1">
 
     <div class="row g-2 mb-1 d-none d-md-flex text-muted small fw-semibold">
-        <div class="col-md-4">Fahrer</div>
-        <div class="col-md-3">Zeit (MM:SS:MI)</div>
+        <div class="col-md-3">Fahrer</div>
+        <div class="col-md-2">Zeit (MM:SS:MI)</div>
         <div class="col-md-2">Reifen</div>
+        <div class="col-md-1">DNF</div>
         <div class="col-md-2"></div>
     </div>
 
@@ -578,6 +647,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <p class="form-text mt-2 mb-2">
         Zeit nur mit Ziffern eingeben — Doppelpunkte werden automatisch gesetzt (z.&nbsp;B. <kbd>123456</kbd> → <kbd>12:34:56</kbd>).
         Reifen-Strafe: +1 Sekunde pro Reifen.
+        DNF-Fahrer erhalten eine Standardzeit und werden ans Ende der Wertung sortiert.
     </p>
 
     <button type="button" class="btn btn-secondary mt-2" onclick="addFahrer()">
@@ -610,12 +680,13 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endif; ?>
 
 <?php foreach ($data as $r): ?>
+<?php $ausfall = (int)($r['Ausfall'] ?? 0) === 1; ?>
 <tr>
     <td><?= (int)$r['Pos'] ?></td>
     <td><?= htmlspecialchars(($r['Nachname'] ?? '') . ' ' . ($r['Vorname'] ?? '')) ?></td>
-    <td><?= rennzeitenFormatZeit($r['Zeit']) ?></td>
-    <td><?= rennzeitenFormatZeit($r['GZeit']) ?></td>
-    <td><?= (int)$r['Reifen'] ?></td>
+    <td><?= rennzeitenFormatResultZeit($r['Zeit'], $ausfall) ?></td>
+    <td><?= rennzeitenFormatResultZeit($r['GZeit'], $ausfall) ?></td>
+    <td><?= $ausfall ? '-' : (int)$r['Reifen'] ?></td>
     <td><?= (int)$r['Punkte'] ?></td>
     <td>
         <form method="POST"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>
