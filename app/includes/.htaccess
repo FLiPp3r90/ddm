@@ -1,0 +1,11 @@
+# Kein direkter Web-Zugriff auf PHP-Includes (theme.css wird über app/.htaccess erlaubt)
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.php$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.php$">
+        Deny from all
+    </FilesMatch>
+</IfModule>

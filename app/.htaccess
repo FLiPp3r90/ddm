@@ -1,0 +1,37 @@
+# DDM Webroot: nur index.php, /admin/ und /api/ sind erreichbar.
+# includes/theme.css bleibt für Stylesheets zugänglich (keine PHP-Dateien dort).
+
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+    <Files "database.php">
+        Require all denied
+    </Files>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Bei Unterverzeichnis-Installation ggf. anpassen, z. B. RewriteBase /rennen/
+
+    # Verzeichnisse ohne Web-Zugang
+    RewriteRule ^sql(/|$) - [F,L]
+    RewriteRule ^var(/|$) - [F,L]
+
+    # includes/: nur statische Dateien (theme.css), keine PHP
+    RewriteRule ^includes/.+\.php$ - [F,L]
+    RewriteRule ^includes/?$ - [F,L]
+
+    # PHP im Root außer index.php
+    RewriteCond %{REQUEST_URI} !^/admin/ [NC]
+    RewriteCond %{REQUEST_URI} !^/api/ [NC]
+    RewriteCond %{REQUEST_URI} !/index\.php$ [NC]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule \.php$ - [F,L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    # Fallback ohne mod_rewrite: kritische Pfade sperren
+    RedirectMatch 403 ^/sql(/|$)
+    RedirectMatch 403 ^/var(/|$)
+    RedirectMatch 403 ^/includes/.+\.php$
+</IfModule>
