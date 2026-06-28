@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.1
+ * Version: 0.3.2
  */
 
 if (!defined('ABSPATH')) {
@@ -112,6 +112,83 @@ function ddm_api_card_start(string $title): string
 function ddm_api_card_end(): string
 {
     return '</div>';
+}
+
+function ddm_api_enqueue_filter_script(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+
+    add_action('wp_footer', static function (): void {
+        if (is_admin()) {
+            return;
+        }
+        echo '<script>(function(){document.querySelectorAll(".ddm-api-filter select[data-ddm-param]").forEach(function(sel){sel.addEventListener("change",function(){var url=new URL(window.location.href);url.searchParams.set(this.dataset.ddmParam,this.value);if(this.dataset.ddmClearRennen==="1"){url.searchParams.delete("ddm_rg_rennen");}window.location.href=url.toString();});});})();</script>';
+    }, 20);
+}
+
+function ddm_api_year_filter_html(string $paramName, array $jahre, int $selected, bool $clearRennen = false): string
+{
+    ddm_api_enqueue_filter_script();
+
+    $html = '<div class="ddm-api-filter">';
+    $html .= '<label for="' . esc_attr($paramName) . '">Jahr</label>';
+    $html .= '<select id="' . esc_attr($paramName) . '" class="ddm-api-select" data-ddm-param="' . esc_attr($paramName) . '"';
+    if ($clearRennen) {
+        $html .= ' data-ddm-clear-rennen="1"';
+    }
+    $html .= '>';
+
+    if ($jahre === []) {
+        $html .= '<option value="' . (int)$selected . '" selected>' . (int)$selected . '</option>';
+    } else {
+        foreach ($jahre as $j) {
+            $j = (int)$j;
+            $html .= '<option value="' . $j . '"' . selected($selected, $j, false) . '>' . $j . '</option>';
+        }
+    }
+
+    $html .= '</select></div>';
+
+    return $html;
+}
+
+function ddm_api_rennen_filter_html(string $paramName, array $rennen, int $selectedRennenId): string
+{
+    ddm_api_enqueue_filter_script();
+
+    $html = '<div class="ddm-api-filter ddm-api-filter-rennen">';
+    $html .= '<label for="' . esc_attr($paramName) . '">Rennen</label>';
+    $html .= '<select id="' . esc_attr($paramName) . '" class="ddm-api-select" data-ddm-param="' . esc_attr($paramName) . '"';
+    if ($rennen === []) {
+        $html .= ' disabled';
+    }
+    $html .= '>';
+
+    if ($rennen === []) {
+        $html .= '<option>Keine abgeschlossenen Rennen</option>';
+    } else {
+        foreach ($rennen as $r) {
+            $id = (int)($r['id'] ?? 0);
+            $datum = isset($r['datum']) ? gmdate('d.m.Y', strtotime((string)$r['datum'])) : '';
+            $ort = (string)($r['ort'] ?? '');
+            $label = trim($datum . ' – ' . $ort, ' –');
+            $html .= '<option value="' . $id . '"' . selected($selectedRennenId, $id, false) . '>'
+                . esc_html($label) . '</option>';
+        }
+    }
+
+    $html .= '</select></div>';
+
+    return $html;
+}
+
+function ddm_api_filters_html(string $html): string
+{
+    return '<div class="ddm-api-filters">' . $html . '</div>';
 }
 
 function ddm_api_base_url(): string
@@ -259,9 +336,11 @@ function ddm_api_render_gesamtwertung(array $data): string
     $orte = $data['orte'] ?? [];
     $standings = $data['standings'] ?? [];
     $jahr = (int)($data['jahr'] ?? gmdate('Y'));
+    $jahre = $data['jahre'] ?? [];
 
     $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-gesamtwertung">';
     $html .= ddm_api_card_start('Gesamtwertung ' . $jahr);
+    $html .= ddm_api_filters_html(ddm_api_year_filter_html('ddm_gw_jahr', $jahre, $jahr));
 
     if ($standings === []) {
         $html .= '<p class="ddm-api-lead">Für ' . esc_html((string)$jahr) . ' liegen noch keine Wertungsdaten vor.</p>';
@@ -387,8 +466,17 @@ function ddm_api_render_rennergebnisse(array $data): string
 {
     ddm_api_enqueue_assets();
 
+    $jahr = (int)($data['jahr'] ?? gmdate('Y'));
+    $jahre = $data['jahre'] ?? [];
+    $rennen = $data['rennen'] ?? [];
+    $rennenId = (int)($data['rennen_id'] ?? 0);
+
     $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-rennergebnisse">';
     $html .= ddm_api_card_start('Rennergebnisse');
+    $html .= ddm_api_filters_html(
+        ddm_api_year_filter_html('ddm_rg_jahr', $jahre, $jahr, true)
+        . ddm_api_rennen_filter_html('ddm_rg_rennen', $rennen, $rennenId)
+    );
 
     $info = $data['rennen_info'] ?? null;
     if (is_array($info)) {
@@ -400,7 +488,11 @@ function ddm_api_render_rennergebnisse(array $data): string
 
     $ergebnisse = $data['ergebnisse'] ?? [];
     if ($ergebnisse === []) {
-        $html .= '<p class="ddm-api-lead">Keine Ergebnisse vorhanden.</p>';
+        if ($rennen === []) {
+            $html .= '<p class="ddm-api-lead">Für ' . esc_html((string)$jahr) . ' sind noch keine abgeschlossenen Rennen vorhanden.</p>';
+        } else {
+            $html .= '<p class="ddm-api-lead">Keine Ergebnisse vorhanden.</p>';
+        }
         $html .= ddm_api_card_end() . '</div>';
         return $html;
     }
@@ -453,8 +545,14 @@ add_shortcode('ddm_renntermine', function (array $atts): string {
 });
 
 add_shortcode('ddm_gesamtwertung', function (array $atts): string {
-    $atts = shortcode_atts(['jahr' => (string)gmdate('Y')], $atts, 'ddm_gesamtwertung');
-    $data = ddm_api_fetch('gesamtwertung.php?jahr=' . rawurlencode($atts['jahr']));
+    $aktuellesJahr = (string)gmdate('Y');
+    $atts = shortcode_atts(['jahr' => $aktuellesJahr], $atts, 'ddm_gesamtwertung');
+
+    $jahr = isset($_GET['ddm_gw_jahr'])
+        ? (int)$_GET['ddm_gw_jahr']
+        : (int)$atts['jahr'];
+
+    $data = ddm_api_fetch('gesamtwertung.php?jahr=' . rawurlencode((string)$jahr));
 
     if (isset($data['error'])) {
         return ddm_api_error_html($data);
@@ -474,13 +572,21 @@ add_shortcode('ddm_ewige_wertung', function (): string {
 });
 
 add_shortcode('ddm_rennergebnisse', function (array $atts): string {
+    $aktuellesJahr = (string)gmdate('Y');
     $atts = shortcode_atts([
-        'jahr' => (string)gmdate('Y'),
+        'jahr' => $aktuellesJahr,
         'rennen' => '',
     ], $atts, 'ddm_rennergebnisse');
 
-    $endpoint = 'rennergebnisse.php?jahr=' . rawurlencode($atts['jahr']);
-    if ($atts['rennen'] !== '') {
+    $jahr = isset($_GET['ddm_rg_jahr'])
+        ? (int)$_GET['ddm_rg_jahr']
+        : (int)$atts['jahr'];
+
+    $endpoint = 'rennergebnisse.php?jahr=' . rawurlencode((string)$jahr);
+
+    if (isset($_GET['ddm_rg_rennen'])) {
+        $endpoint .= '&rennen=' . rawurlencode((string)(int)$_GET['ddm_rg_rennen']);
+    } elseif ($atts['rennen'] !== '') {
         $endpoint .= '&rennen=' . rawurlencode($atts['rennen']);
     }
 

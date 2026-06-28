@@ -20,6 +20,7 @@ try {
     $data = gesamtwertungLoad($mysqli, $jahr);
     apiJsonResponse([
         'jahr' => $data['jahr'],
+        'jahre' => $jahre,
         'orte' => array_map(static fn(array $o): array => [
             'id' => (int)$o['RoID'],
             'name' => $o['RoName'],
