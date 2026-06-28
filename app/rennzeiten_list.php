@@ -90,7 +90,7 @@ if ($rennID > 0) {
             z.Ausfall
         FROM rennzeiten z
         JOIN personal p ON p.ID = z.FahrerID
-        LEFT JOIN vereine v ON v.VereinID = p.VID
+        LEFT JOIN vereine v ON v.VereinID = z.VereinID
         WHERE z.RennID = ?
         ORDER BY z.Pos
     ');

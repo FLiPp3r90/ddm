@@ -1,0 +1,3 @@
+-- rennzeiten.VereinID = Team-Snapshot zum Zeitpunkt der Ergebniserfassung.
+-- Wird bei INSERT aus personal.VID gesetzt und bei UPDATE nicht überschrieben
+-- (nur Backfill wenn noch leer/0).

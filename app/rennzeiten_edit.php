@@ -329,7 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
                     Reifen   = VALUES(Reifen),
                     Pos      = VALUES(Pos),
                     Punkte   = VALUES(Punkte),
-                    VereinID = VALUES(VereinID),
+                    VereinID = IF(COALESCE(VereinID, 0) <= 0, VALUES(VereinID), VereinID),
                     YY       = VALUES(YY),
                     Ausfall  = VALUES(Ausfall)
             ');
@@ -370,9 +370,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
 ========================================================= */
 
 $res = $mysqli->prepare('
-    SELECT rz.*, p.Vorname, p.Nachname
+    SELECT rz.*, p.Vorname, p.Nachname, v.Name AS Team
     FROM rennzeiten rz
     LEFT JOIN personal p ON p.ID = rz.FahrerID
+    LEFT JOIN vereine v ON v.VereinID = rz.VereinID
     WHERE rz.RennID = ?
     ORDER BY rz.GZeit ASC, rz.FahrerID ASC
 ');
@@ -652,6 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <tr>
     <th class="center">Pos</th>
     <th>Fahrer</th>
+    <th>Team</th>
     <th>Zeit</th>
     <th>Gesamt</th>
     <th class="num">Reifen</th>
@@ -665,7 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <tbody>
 <?php if ($data === []): ?>
 <tr>
-    <td colspan="<?= $ergebnisseBearbeitbar ? 7 : 6 ?>" class="empty-row">Noch keine Ergebnisse gespeichert.</td>
+    <td colspan="<?= $ergebnisseBearbeitbar ? 8 : 7 ?>" class="empty-row">Noch keine Ergebnisse gespeichert.</td>
 </tr>
 <?php endif; ?>
 
@@ -674,6 +676,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <tr>
     <td class="center num"><?= (int)$r['Pos'] ?></td>
     <td><?= htmlspecialchars(($r['Nachname'] ?? '') . ' ' . ($r['Vorname'] ?? '')) ?></td>
+    <td class="wrap"><?= htmlspecialchars($r['Team'] ?? '-') ?></td>
     <td><?= rennzeitenFormatResultZeit($r['Zeit'], $ausfall) ?></td>
     <td><?= rennzeitenFormatResultZeit($r['GZeit'], $ausfall) ?></td>
     <td class="num"><?= $ausfall ? '-' : (int)$r['Reifen'] ?></td>
