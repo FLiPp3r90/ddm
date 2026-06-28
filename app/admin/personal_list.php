@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/../includes/admin_init.php';
 $navCurrent = 'personal_list.php';
 
 $q = trim((string)($_GET['q'] ?? ''));
@@ -49,11 +49,11 @@ $rows = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
 ?>
 <?php
 $pageTitle = 'Fahrer verwalten';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
     <h1 class="ddm-page-title">Fahrer verwalten</h1>
 

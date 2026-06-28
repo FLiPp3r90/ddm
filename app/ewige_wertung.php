@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/database.php';
 
 if (getenv('APP_ENV') === 'dev') {
@@ -99,12 +100,12 @@ require __DIR__ . '/includes/head.php';
 </head>
 <body class="container mt-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/includes/nav-public.php'; ?>
 
 <h1 class="ddm-page-title mb-2">Ewige Wertung</h1>
 <p class="text-muted mb-4">
-    Saison-Titel (🏆 🥈 🥉) zählen nur für Saisons, die in
-    <a href="saison_admin.php">Saisons verwalten</a> als abgeschlossen markiert sind.
+    Saison-Titel (🏆 🥈 🥉) zählen nur für Saisons, die im
+    <a href="admin/saison_admin.php">Admin-Bereich</a> als abgeschlossen markiert sind.
 </p>
 
 <?php if ($rows === []): ?>

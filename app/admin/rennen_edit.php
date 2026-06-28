@@ -1,13 +1,6 @@
 <?php
-require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/saison_helper.php';
-
-session_start();
-
-if (getenv('APP_ENV') === 'dev') {
-    ini_set('display_errors', '1');
-    error_reporting(E_ALL);
-}
+require_once __DIR__ . '/../includes/admin_init.php';
+require_once __DIR__ . '/../includes/saison_helper.php';
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -158,12 +151,12 @@ $readonly = $gesperrt || !$editable;
 $navCurrent = 'rennen_list.php';
 
 $pageTitle = $isNew ? 'Neues Rennen' : 'Rennen bearbeiten';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container py-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="ddm-page-title mb-0"><?= $isNew ? 'Neues Rennen' : 'Rennen bearbeiten' ?></h1>

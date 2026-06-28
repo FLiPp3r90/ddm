@@ -2,22 +2,13 @@
 $rennzeitenEmbedded = defined('RENZEITEN_EMBEDDED') && RENZEITEN_EMBEDDED;
 
 if (!$rennzeitenEmbedded) {
-    require_once __DIR__ . '/database.php';
-
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-
-    if (getenv('APP_ENV') === 'dev') {
-        ini_set('display_errors', '1');
-        error_reporting(E_ALL);
-    }
+    require_once __DIR__ . '/../includes/admin_init.php';
 } elseif (!isset($mysqli)) {
-    require_once __DIR__ . '/database.php';
+    require_once __DIR__ . '/../database.php';
 }
 
-require_once __DIR__ . '/includes/rennzeiten_scoring.php';
-require_once __DIR__ . '/saison_helper.php';
+require_once __DIR__ . '/../includes/rennzeiten_scoring.php';
+require_once __DIR__ . '/../includes/saison_helper.php';
 
 if ($rennzeitenEmbedded) {
     $rennenID = (int)($_GET['id'] ?? $_POST['rennen'] ?? 0);
@@ -422,14 +413,14 @@ $usedFahrer = array_map(static fn(array $row): int => (int)$row['FahrerID'], $da
 
 if (!$rennzeitenEmbedded):
 $pageTitle = 'Rennzeiten';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 
 <body class="container py-4 mb-5">
 <?php
     $navCurrent = 'rennzeiten_list.php';
-    require __DIR__ . '/includes/nav.php';
+    require __DIR__ . '/../includes/nav-admin.php';
 ?>
 <?php endif; ?>
 

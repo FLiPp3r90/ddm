@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/../includes/admin_init.php';
 $navCurrent = 'personal_edit.php';
 
 function esc($val) { return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8'); }
@@ -41,11 +41,11 @@ if ($id > 0) {
 $vereine = $mysqli->query("SELECT VereinID, Name FROM vereine ORDER BY Name")->fetch_all(MYSQLI_ASSOC);
 
 $pageTitle = 'Fahrer ' . ($id > 0 ? 'bearbeiten' : 'anlegen');
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
   <h2 class="ddm-page-title">Fahrer <?= $id>0 ? 'bearbeiten' : 'anlegen' ?></h2>
   <?php if(isset($fehlermeldung)): ?>

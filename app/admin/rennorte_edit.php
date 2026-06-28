@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/../includes/admin_init.php';
 $navCurrent = 'rennorte_edit.php';
 
 ini_set('display_errors', 1);
@@ -75,11 +75,11 @@ if ($id > 0) {
 }
 
 $pageTitle = 'Rennort ' . ($id > 0 ? 'bearbeiten' : 'anlegen');
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <h2 class="ddm-page-title">Rennort <?= $id > 0 ? 'bearbeiten' : 'anlegen' ?></h2>
 

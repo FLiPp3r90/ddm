@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/../includes/admin_init.php';
 $navCurrent = 'vereine_edit.php';
 
 ini_set('display_errors', 1);
@@ -71,11 +71,11 @@ if ($id > 0) {
 }
 
 $pageTitle = $id > 0 ? 'Verein bearbeiten' : 'Verein anlegen';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <h2 class="ddm-page-title"><?= $id > 0 ? 'Verein bearbeiten' : 'Verein anlegen' ?></h2>
 

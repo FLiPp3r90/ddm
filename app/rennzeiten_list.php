@@ -1,107 +1,32 @@
 <?php
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/includes/rennzeiten_scoring.php';
-
-if (getenv('APP_ENV') === 'dev') {
-    ini_set('display_errors', '1');
-    error_reporting(E_ALL);
-}
+require_once __DIR__ . '/includes/rennergebnisse_data.php';
 
 $navCurrent = 'rennzeiten_list.php';
 
-$jahre = [];
-$res = $mysqli->query('
-    SELECT DISTINCT YEAR(RennDatum) AS Jahr
-    FROM rennen
-    WHERE COALESCE(Beendet, 0) = 1
-    ORDER BY Jahr DESC
-');
+$jahr = isset($_GET['jahr']) ? (int)$_GET['jahr'] : null;
+$rennID = isset($_GET['rennen']) ? (int)$_GET['rennen'] : null;
+$data = rennergebnisseLoad($mysqli, $jahr, $rennID);
 
-if ($res) {
-    while ($row = $res->fetch_assoc()) {
-        $j = (int)$row['Jahr'];
-        if ($j > 0) {
-            $jahre[] = $j;
-        }
-    }
-}
-
-$jahr = isset($_GET['jahr'])
-    ? (int)$_GET['jahr']
-    : ($jahre[0] ?? (int)date('Y'));
-
-$rennen = [];
-$stmtRennen = $mysqli->prepare('
-    SELECT r.RennID, r.RennDatum, o.RoName
-    FROM rennen r
-    JOIN rennorte o ON o.RoID = r.RennOrtID
-    WHERE YEAR(r.RennDatum) = ?
-      AND COALESCE(r.Beendet, 0) = 1
-    ORDER BY r.RennDatum
-');
-$stmtRennen->bind_param('i', $jahr);
-$stmtRennen->execute();
-$resRennen = $stmtRennen->get_result();
-
-while ($row = $resRennen->fetch_assoc()) {
-    $rennen[] = $row;
-}
-
-$rennIDsInYear = array_map(static fn(array $r): int => (int)$r['RennID'], $rennen);
-$rennID = (int)($_GET['rennen'] ?? 0);
-
-if ($rennID <= 0 || !in_array($rennID, $rennIDsInYear, true)) {
-    if ($rennen !== []) {
-        $rennID = (int)$rennen[array_key_last($rennen)]['RennID'];
-    } else {
-        $rennID = 0;
-    }
-}
-
-$rennenInfo = null;
-
-if ($rennID > 0) {
-    $stmtInfo = $mysqli->prepare('
-        SELECT r.RennDatum, o.RoName, COUNT(z.DatenID) AS Starter
-        FROM rennen r
-        JOIN rennorte o ON o.RoID = r.RennOrtID
-        LEFT JOIN rennzeiten z ON z.RennID = r.RennID
-        WHERE r.RennID = ?
-        GROUP BY r.RennID, r.RennDatum, o.RoName
-    ');
-    $stmtInfo->bind_param('i', $rennID);
-    $stmtInfo->execute();
-    $rennenInfo = $stmtInfo->get_result()->fetch_assoc();
-}
-
-$ergebnisse = [];
-
-if ($rennID > 0) {
-    $stmtErgebnisse = $mysqli->prepare('
-        SELECT
-            z.Pos,
-            p.Vorname,
-            p.Nachname,
-            v.Name AS Team,
-            z.Punkte,
-            z.Zeit,
-            z.Reifen,
-            z.GZeit,
-            z.Ausfall
-        FROM rennzeiten z
-        JOIN personal p ON p.ID = z.FahrerID
-        LEFT JOIN vereine v ON v.VereinID = z.VereinID
-        WHERE z.RennID = ?
-        ORDER BY z.Pos
-    ');
-    $stmtErgebnisse->bind_param('i', $rennID);
-    $stmtErgebnisse->execute();
-    $resErgebnisse = $stmtErgebnisse->get_result();
-
-    while ($row = $resErgebnisse->fetch_assoc()) {
-        $ergebnisse[] = $row;
-    }
-}
+$jahre = $data['jahre'];
+$jahr = $data['jahr'];
+$rennen = $data['rennen'];
+$rennID = $data['rennen_id'];
+$rennenInfo = $data['rennen_info'];
+$ergebnisse = array_map(static function (array $row): array {
+    return [
+        'Pos' => $row['pos'],
+        'Vorname' => $row['vorname'],
+        'Nachname' => $row['nachname'],
+        'Team' => $row['team'],
+        'Punkte' => $row['punkte'],
+        'Zeit' => $row['zeit'],
+        'Reifen' => $row['reifen'],
+        'GZeit' => $row['gzeit'],
+        'Ausfall' => $row['ausfall'] ? 1 : 0,
+    ];
+}, $data['ergebnisse']);
 ?>
 <?php
 $pageTitle = 'Rennergebnisse';
@@ -110,7 +35,7 @@ require __DIR__ . '/includes/head.php';
 </head>
 <body class="container mt-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/includes/nav-public.php'; ?>
 
 <h1 class="ddm-page-title">Rennergebnisse</h1>
 

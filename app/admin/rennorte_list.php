@@ -1,28 +1,30 @@
 <?php
-require_once __DIR__ . '/database.php';
-$navCurrent = 'vereine_list.php';
+require_once __DIR__ . '/../includes/admin_init.php';
+$navCurrent = 'rennorte_list.php';
 
 $res = $mysqli->query("
     SELECT *
-    FROM vereine v
-    ORDER BY Name
+    FROM rennorte r
+    ORDER BY RoName
 ");
 
 if (!$res) {
     die("SQL Fehler: " . $mysqli->error);
 }
+?>
 
-$pageTitle = 'Vereine verwalten';
-require __DIR__ . '/includes/head.php';
+<?php
+$pageTitle = 'Rennorte verwalten';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
-<h1 class="ddm-page-title">Vereine verwalten</h1>
+<h1 class="ddm-page-title">Rennorte verwalten</h1>
 
-<a href="vereine_edit.php" class="btn btn-success mb-3">
-    Neuen Verein anlegen
+<a href="rennorte_edit.php" class="btn btn-success mb-3">
+    Neuen Rennort anlegen
 </a>
 
 <div class="ddm-table-wrap">
@@ -38,9 +40,10 @@ require __DIR__ . '/includes/head.php';
   <tbody>
   <?php while($row = $res->fetch_assoc()): ?>
     <tr>
-      <td><?= htmlspecialchars($row['Name']) ?></td>
+      <td><?= htmlspecialchars($row['RoName']) ?></td>
+
       <td class="actions">
-        <a href="vereine_edit.php?id=<?= $row['VereinID'] ?>"
+        <a href="rennorte_edit.php?id=<?= $row['RoID'] ?>"
            class="btn btn-sm btn-primary">
            Bearbeiten
         </a>

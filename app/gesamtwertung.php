@@ -1,120 +1,38 @@
 <?php
+require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/includes/gesamtwertung_scoring.php';
-
-if (getenv('APP_ENV') === 'dev') {
-    ini_set('display_errors', '1');
-    error_reporting(E_ALL);
-}
+require_once __DIR__ . '/includes/gesamtwertung_data.php';
 
 $navCurrent = 'gesamtwertung.php';
 
+$jahre = gesamtwertungAvailableYears($mysqli);
 $aktuellesJahr = (int)date('Y');
-
-/**
- * Jahre aus Rennterminen (nicht aus rennzeiten.YY — die Spalte kann leer sein)
- */
-$jahreRes = $mysqli->query('
-    SELECT DISTINCT YEAR(RennDatum) AS Jahr
-    FROM rennen
-    WHERE RennDatum IS NOT NULL
-    ORDER BY Jahr DESC
-');
-
-if (!$jahreRes) {
-    die('SQL Fehler (Jahre): ' . $mysqli->error);
-}
-
-$jahre = [];
-while ($j = $jahreRes->fetch_assoc()) {
-    $jahre[] = (int)$j['Jahr'];
-}
-
-if (!in_array($aktuellesJahr, $jahre, true)) {
-    array_unshift($jahre, $aktuellesJahr);
-    rsort($jahre);
-}
 
 $jahr = isset($_GET['jahr'])
     ? (int)$_GET['jahr']
     : (in_array($aktuellesJahr, $jahre, true) ? $aktuellesJahr : ($jahre[0] ?? $aktuellesJahr));
 
-/**
- * Rennorte
- */
-$orteStmt = $mysqli->prepare('
-    SELECT o.RoID, o.RoName
-    FROM rennen r
-    JOIN rennorte o ON r.RennOrtID = o.RoID
-    WHERE YEAR(r.RennDatum) = ?
-    GROUP BY o.RoID, o.RoName
-    ORDER BY MIN(r.RennDatum)
-');
-$orteStmt->bind_param('i', $jahr);
-$orteStmt->execute();
-$orteRes = $orteStmt->get_result();
-
-$orte = $orteRes->fetch_all(MYSQLI_ASSOC);
-
-/**
- * Daten laden — nur abgeschlossene Rennen (rennen.Beendet = 1)
- */
-$dataStmt = $mysqli->prepare('
-    SELECT
-        z.FahrerID,
-        p.Vorname,
-        p.Nachname,
-        z.Punkte,
-        z.Pos,
-        z.RennID,
-        r.RennOrtID
-    FROM rennzeiten z
-    JOIN personal p ON z.FahrerID = p.ID
-    JOIN rennen r ON z.RennID = r.RennID
-    WHERE YEAR(r.RennDatum) = ?
-      AND r.Beendet = 1
-');
-$dataStmt->bind_param('i', $jahr);
-$dataStmt->execute();
-$res = $dataStmt->get_result();
-
-/**
- * Matrix bauen
- */
+$wertung = gesamtwertungLoad($mysqli, $jahr);
+$orte = $wertung['orte'];
 $matrix = [];
 
-while ($row = $res->fetch_assoc()) {
-    $fid = $row['FahrerID'];
-    $ort = $row['RennOrtID'];
-
-    if (!isset($matrix[$fid])) {
-        $matrix[$fid] = [
-            'name' => $row['Vorname'] . ' ' . $row['Nachname'],
-            'gesamt' => 0,
-            'daten' => [],
-        ];
+foreach ($wertung['standings'] as $entry) {
+    $daten = [];
+    foreach ($entry['rennen'] as $rennen) {
+        if ($rennen['pos'] !== null) {
+            $daten[$rennen['ort_id']] = [
+                'pos' => $rennen['pos'],
+                'punkte' => $rennen['punkte'],
+            ];
+        }
     }
-
-    $matrix[$fid]['daten'][$ort] = [
-        'pos' => $row['Pos'],
-        'punkte' => $row['Punkte'],
+    $matrix[$entry['fahrer_id']] = [
+        'name' => $entry['name'],
+        'gesamt' => $entry['punkte_gesamt'],
+        'platz_sum' => $entry['platz_sum'],
+        'daten' => $daten,
     ];
-
-    $matrix[$fid]['gesamt'] += $row['Punkte'];
 }
-
-foreach ($matrix as &$fahrer) {
-    $fahrer['platz_sum'] = gesamtwertungPlacementSum($fahrer['daten'], $orte);
-}
-unset($fahrer);
-
-uasort($matrix, static function (array $a, array $b): int {
-    if ($a['gesamt'] !== $b['gesamt']) {
-        return $b['gesamt'] <=> $a['gesamt'];
-    }
-
-    return $a['platz_sum'] <=> $b['platz_sum'];
-});
 ?>
 <?php
 $pageTitle = 'Gesamtwertung ' . (int)$jahr;
@@ -123,7 +41,7 @@ require __DIR__ . '/includes/head.php';
 </head>
 <body class="container mt-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/includes/nav-public.php'; ?>
 
 <h1 class="ddm-page-title">Gesamtwertung <?= (int)$jahr ?></h1>
 

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/../includes/admin_init.php';
 
 session_start();
 
@@ -94,12 +94,12 @@ $jahre = $jahreRes->fetch_all(MYSQLI_ASSOC);
 $navCurrent = 'saison_admin.php';
 
 $pageTitle = 'Saisons verwalten';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container py-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="ddm-page-title mb-0">Saisons verwalten</h1>
