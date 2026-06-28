@@ -10,6 +10,11 @@
     --ddm-gold: #fbbf24;
     --ddm-silver: #cbd5e1;
     --ddm-bronze: #d97706;
+    /* Mindestbreite Block + Tabelle (Ewige Wertung: auto) */
+    --ddm-api-block-min: 36rem;
+    --ddm-api-block-min-gesamt: 44rem;
+    --ddm-api-table-min: 36rem;
+    --ddm-api-table-min-gesamt: 44rem;
 }
 
 .ddm-api-wrap {
@@ -68,6 +73,52 @@
     margin: 0 auto;
 }
 
+/* Ewige Wertung: Breite nur nach Inhalt */
+.ddm-api-ewige-wertung .ddm-api-card {
+    min-width: 0;
+}
+
+/* Alle anderen Blöcke: Mindestbreite */
+.ddm-api-renntermine .ddm-api-card,
+.ddm-api-rennergebnisse .ddm-api-card {
+    min-width: min(100%, var(--ddm-api-block-min));
+}
+
+.ddm-api-gesamtwertung .ddm-api-card {
+    min-width: min(100%, var(--ddm-api-block-min-gesamt));
+}
+
+.ddm-api-renntermine .ddm-api-table-wrap,
+.ddm-api-rennergebnisse .ddm-api-table-wrap,
+.ddm-api-gesamtwertung .ddm-api-table-wrap {
+    width: 100%;
+    min-width: min(100%, var(--ddm-api-table-min));
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ddm-api-gesamtwertung .ddm-api-table-wrap {
+    min-width: min(100%, var(--ddm-api-table-min-gesamt));
+}
+
+.ddm-api-renntermine .ddm-api-wrap table.ddm-api-table,
+.ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table,
+.entry-content .ddm-api-renntermine table.ddm-api-table,
+.entry-content .ddm-api-rennergebnisse table.ddm-api-table {
+    width: 100% !important;
+    min-width: min(100%, var(--ddm-api-table-min)) !important;
+    max-width: none !important;
+    table-layout: auto !important;
+}
+
+.ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table,
+.entry-content .ddm-api-gesamtwertung table.ddm-api-table {
+    width: 100% !important;
+    min-width: min(100%, var(--ddm-api-table-min-gesamt)) !important;
+    max-width: none !important;
+    table-layout: auto !important;
+}
+
 .ddm-api-card-header {
     background: linear-gradient(135deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 55%, var(--ddm-red) 100%);
     color: #fff;
@@ -115,15 +166,37 @@
     padding-top: 0.75rem;
 }
 
-/* WordPress-Themes setzen oft table { width:100% } – hier explizit Inhalt statt Stretch */
+.ddm-api-ewige-wertung .ddm-api-table-wrap {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* WordPress-Themes: Ewige Wertung bleibt inhaltsbreit */
+.ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
+.ddm-api-ewige-wertung .entry-content table.ddm-api-table,
+.entry-content .ddm-api-ewige-wertung table.ddm-api-table,
+.wp-block-post-content .ddm-api-ewige-wertung table.ddm-api-table {
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    table-layout: auto !important;
+    display: table !important;
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-size: 0.92rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+/* Basis-Tabellenstil (alle Typen) */
 .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-wrap table.ddm-api-table,
 .wp-block-post-content .ddm-api-wrap table.ddm-api-table,
 .entry-content table.ddm-api-table,
 .wp-block-post-content table.ddm-api-table {
-    width: max-content !important;
-    max-width: none !important;
-    table-layout: auto !important;
     display: table !important;
     margin: 0;
     border-collapse: collapse;
