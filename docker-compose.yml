@@ -13,8 +13,52 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
     networks:
-      - mysql_network
+      - ddm_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ddm:
+    build:
+      context: .
+      dockerfile: docker/ddm/Dockerfile
+    container_name: ddm_container
+    ports:
+      - "8080:80"
+    volumes:
+      - ./app:/var/www/html
+      - ./config.docker.php:/var/www/config.php:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - ddm_network
+
+  wordpress:
+    image: wordpress:6.7-php8.2-apache
+    container_name: wordpress_container
+    ports:
+      - "8081:80"
+    environment:
+      WORDPRESS_DB_HOST: mysql:3306
+      WORDPRESS_DB_USER: mysql_user
+      WORDPRESS_DB_PASSWORD: mysql_password
+      WORDPRESS_DB_NAME: wordpress
+      DDM_API_URL: http://ddm/api/v1
+    volumes:
+      - wordpress_data:/var/www/html
+      - ./wordpress/mu-plugins/ddm-api.php:/var/www/html/wp-content/mu-plugins/ddm-api.php:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ddm:
+        condition: service_started
+    networks:
+      - ddm_network
 
   portainer:
     image: portainer/portainer-ce:latest
@@ -26,11 +70,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - portainer_data:/data
     networks:
-      - mysql_network
+      - ddm_network
 
 volumes:
   mysql_data:
   portainer_data:
+  wordpress_data:
 
 networks:
-  mysql_network:
+  ddm_network:
