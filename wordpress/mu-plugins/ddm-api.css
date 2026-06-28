@@ -13,41 +13,48 @@
 }
 
 .ddm-api-wrap {
-    margin: 1.5rem 0;
+    margin: 1.5rem auto;
     font-family: inherit;
     box-sizing: border-box;
     text-align: left;
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    justify-content: center;
 }
 
-/* Volle Breite – bricht aus schmalen WordPress-Content-Containern aus (zentriert) */
+/* Block passt sich der Tabelle an, Gesamtlayout zentriert */
 .ddm-api-wide {
     clear: both;
-    width: 100vw;
-    max-width: 100vw;
-    margin-left: calc(50% - 50vw);
-    margin-right: calc(50% - 50vw);
-    padding-left: clamp(1rem, 3vw, 2rem);
-    padding-right: clamp(1rem, 3vw, 2rem);
+    width: 100%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(0.75rem, 2vw, 1.5rem);
+    padding-right: clamp(0.75rem, 2vw, 1.5rem);
 }
 
-/* Theme-Container (Block-/Classic-Themes) nicht einschränken */
 .entry-content .ddm-api-wrap,
 .wp-block-post-content .ddm-api-wrap,
 .post-content .ddm-api-wrap,
 .page-content .ddm-api-wrap,
 .is-layout-constrained .ddm-api-wrap,
 .wp-block-group .ddm-api-wrap {
-    max-width: none;
-    width: 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
 }
 
 .entry-content .ddm-api-wide,
 .wp-block-post-content .ddm-api-wide,
 .is-layout-constrained .ddm-api-wide {
-    max-width: 100vw !important;
-    width: 100vw !important;
-    margin-left: calc(50% - 50vw) !important;
-    margin-right: calc(50% - 50vw) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: clamp(0.75rem, 2vw, 1.5rem);
+    padding-right: clamp(0.75rem, 2vw, 1.5rem);
 }
 
 .ddm-api-card {
@@ -56,10 +63,9 @@
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.08);
     overflow: hidden;
-    width: 100%;
-    max-width: none;
-    margin-left: 0;
-    margin-right: auto;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
 }
 
 .ddm-api-card-header {
@@ -100,49 +106,91 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding: 0 1rem 1rem;
-    width: 100%;
-    max-width: none;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
 }
 
 .ddm-api-card .ddm-api-table-wrap {
     padding-top: 0.75rem;
 }
 
-.ddm-api-table {
-    width: 100%;
-    min-width: 100%;
-    border-collapse: separate;
+/* WordPress-Themes setzen oft table { width:100% } – hier explizit Inhalt statt Stretch */
+.ddm-api-wrap table.ddm-api-table,
+.entry-content .ddm-api-wrap table.ddm-api-table,
+.wp-block-post-content .ddm-api-wrap table.ddm-api-table,
+.entry-content table.ddm-api-table,
+.wp-block-post-content table.ddm-api-table {
+    width: max-content !important;
+    max-width: none !important;
+    table-layout: auto !important;
+    display: table !important;
+    margin: 0;
+    border-collapse: collapse;
     border-spacing: 0;
     font-size: 0.92rem;
     background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
-    overflow: hidden;
-    table-layout: auto;
 }
 
-/* Ewige Wertung: genug Platz für alle Spalten */
-.ddm-api-table.ddm-api-table-ewig {
-    min-width: 72rem;
-}
-
-.ddm-api-table th,
-.ddm-api-table td {
-    padding: 0.55rem 0.7rem;
+.ddm-api-wrap table.ddm-api-table th,
+.ddm-api-wrap table.ddm-api-table td,
+.entry-content .ddm-api-wrap table.ddm-api-table th,
+.entry-content .ddm-api-wrap table.ddm-api-table td {
+    width: auto !important;
+    max-width: none;
+    padding: 0.45rem 0.6rem !important;
     border-bottom: 1px solid #eef2f7;
     text-align: left;
     vertical-align: middle;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.35;
 }
 
-.ddm-api-table thead th {
+.ddm-api-wrap table.ddm-api-table thead th,
+.entry-content .ddm-api-wrap table.ddm-api-table thead th {
     background: #f8fafc;
     color: var(--ddm-blue-dark);
     font-weight: 700;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+    letter-spacing: 0.03em;
     border-bottom: 2px solid var(--ddm-blue-soft);
+}
+
+/* Kompakt: nur so breit wie der Zellinhalt (Zahlen, Platz, Rennort-Ergebnisse) */
+.ddm-api-wrap table.ddm-api-table .ddm-col-compact,
+.ddm-api-wrap table.ddm-api-table th.ddm-col-compact,
+.ddm-api-wrap table.ddm-api-table td.ddm-col-compact,
+.ddm-api-wrap table.ddm-api-table .num,
+.ddm-api-wrap table.ddm-api-table th.num,
+.ddm-api-wrap table.ddm-api-table td.num,
+.ddm-api-wrap table.ddm-api-table .center,
+.ddm-api-wrap table.ddm-api-table th.center,
+.ddm-api-wrap table.ddm-api-table td.center {
+    width: 0.1% !important;
+    white-space: nowrap !important;
+    word-break: normal;
+}
+
+/* Text-Spalten: schmal nach Inhalt, lange Namen umbrechen */
+.ddm-api-wrap table.ddm-api-table .ddm-col-text,
+.ddm-api-wrap table.ddm-api-table th.ddm-col-text,
+.ddm-api-wrap table.ddm-api-table td.ddm-col-text {
+    width: auto !important;
+    white-space: normal !important;
+    max-width: 12rem;
+}
+
+/* Titel-Badges: Breite nach Inhalt */
+.ddm-api-wrap table.ddm-api-table .ddm-col-titel,
+.ddm-api-wrap table.ddm-api-table th.ddm-col-titel,
+.ddm-api-wrap table.ddm-api-table td.ddm-col-titel {
+    width: auto !important;
+    white-space: nowrap !important;
+    max-width: none;
 }
 
 .ddm-api-table tbody tr:last-child td {
@@ -162,7 +210,7 @@
     text-align: center;
 }
 
-/* Ewige Wertung – sticky Fahrer-Spalte auf schmalen Screens */
+/* Ewige Wertung – nur Pos-Spalte sticky beim horizontalen Scrollen */
 .ddm-api-table-ewig .ddm-sticky-col {
     position: sticky;
     left: 0;
@@ -177,17 +225,7 @@
 }
 
 .ddm-api-table-ewig .ddm-sticky-col-2 {
-    position: sticky;
-    left: 3.2rem;
-    z-index: 2;
-    background: inherit;
-    min-width: 9rem;
     font-weight: 600;
-}
-
-.ddm-api-table-ewig thead .ddm-sticky-col-2 {
-    z-index: 3;
-    background: #f8fafc;
 }
 
 .ddm-api-table-ewig .ddm-col-group-stats {
@@ -219,9 +257,9 @@
 .ddm-api-table tr.ddm-row-top2 td { background: #f8fafc; }
 .ddm-api-table tr.ddm-row-top3 td { background: #fff7ed; }
 
-/* Saison-Titel Badges */
+/* Saison-Titel Badges – umbrechen wenn nötig */
 .ddm-titel-col {
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .ddm-titel-badge {
@@ -270,10 +308,6 @@
         padding-right: 0.75rem;
     }
 
-    .ddm-api-table {
-        font-size: 0.84rem;
-    }
-
     .ddm-api-table th,
     .ddm-api-table td {
         padding: 0.45rem 0.5rem;
@@ -283,7 +317,9 @@
         display: none;
     }
 
-    .ddm-api-table.ddm-api-table-ewig {
-        min-width: 36rem;
+    /* Beim Scrollen: Pos fixieren */
+    .ddm-api-table-ewig .ddm-sticky-col {
+        position: sticky;
+        left: 0;
     }
 }
