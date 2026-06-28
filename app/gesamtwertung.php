@@ -131,7 +131,7 @@ require __DIR__ . '/includes/head.php';
     Es zählen nur Ergebnisse von Rennen, die unter
     <em>Ergebnisse → Rennen abschließen</em> als abgeschlossen markiert sind.
     Bei Punktgleichstand entscheidet die Summe der Platzierungen (niedriger ist besser).
-    Fehlende Rennen zählen als virtuelle Platzierung <?= GESAMTWERTUNG_VIRTUAL_POS ?>.
+    Fehlende Rennen werden als <strong>−</strong> angezeigt und zählen intern als Platzierung <?= GESAMTWERTUNG_VIRTUAL_POS ?>.
 </p>
 
 <form method="GET" class="mb-3">
@@ -162,7 +162,6 @@ require __DIR__ . '/includes/head.php';
         <th class="center"><?= htmlspecialchars($o['RoName']) ?></th>
     <?php endforeach; ?>
 
-    <th class="num">Σ Plätze</th>
     <th class="num">Gesamt</th>
 </tr>
 </thead>
@@ -223,13 +222,12 @@ $offset = 0;
 
                 echo '<div class="' . htmlspecialchars($class) . '">[' . (int)$d['pos'] . '] ' . (int)$d['punkte'] . '</div>';
             } else {
-                echo '<div class="text-muted">[' . GESAMTWERTUNG_VIRTUAL_POS . ']</div>';
+                echo '<span class="text-muted">−</span>';
             }
             ?>
         </td>
     <?php endforeach; ?>
 
-    <td class="num"><?= (int)$fahrer['platz_sum'] ?></td>
     <td class="num"><strong><?= (int)$fahrer['gesamt'] ?></strong></td>
 </tr>
 <?php endforeach; ?>
