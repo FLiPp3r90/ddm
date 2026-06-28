@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/admin_init.php';
+require_once __DIR__ . '/../includes/vereine_helper.php';
 $navCurrent = 'vereine_edit.php';
 
 function esc($v): string
@@ -33,15 +34,16 @@ $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = intval($_POST['id'] ?? 0);
     $name = trim((string)($_POST['Name'] ?? ''));
+    $aktiv = isset($_POST['Aktiv']) ? 1 : 0;
 
     if ($name === '') {
         $error = 'Bitte einen Vereinsnamen eingeben.';
     } elseif (vereinNameExists($mysqli, $name, $id)) {
         $error = 'Ein Verein mit diesem Namen existiert bereits.';
     } elseif ($id > 0) {
-        $stmt = $mysqli->prepare('UPDATE vereine SET Name = ? WHERE VereinID = ?');
+        $stmt = $mysqli->prepare('UPDATE vereine SET Name = ?, Aktiv = ? WHERE VereinID = ?');
         if ($stmt) {
-            $stmt->bind_param('si', $name, $id);
+            $stmt->bind_param('sii', $name, $aktiv, $id);
             if ($stmt->execute()) {
                 header('Location: vereine_list.php');
                 exit;
@@ -56,9 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Fehler beim Speichern: ' . $mysqli->error;
         }
     } else {
-        $stmt = $mysqli->prepare('INSERT INTO vereine (Name) VALUES (?)');
+        $stmt = $mysqli->prepare('INSERT INTO vereine (Name, Aktiv) VALUES (?, ?)');
         if ($stmt) {
-            $stmt->bind_param('s', $name);
+            $stmt->bind_param('si', $name, $aktiv);
             if ($stmt->execute()) {
                 header('Location: vereine_list.php');
                 exit;
@@ -74,12 +76,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    $v = ['VereinID' => $id, 'Name' => $name];
+    $v = ['VereinID' => $id, 'Name' => $name, 'Aktiv' => $aktiv];
 } else {
-    $v = ['VereinID' => 0, 'Name' => ''];
+    $v = ['VereinID' => 0, 'Name' => '', 'Aktiv' => 1];
 
     if ($id > 0) {
-        $stmt = $mysqli->prepare('SELECT VereinID, Name FROM vereine WHERE VereinID = ?');
+        $stmt = $mysqli->prepare('SELECT VereinID, Name, Aktiv FROM vereine WHERE VereinID = ?');
         if (!$stmt) {
             die('SQL Fehler: ' . $mysqli->error);
         }
@@ -111,6 +113,11 @@ require __DIR__ . '/../includes/head.php';
 
 <form method="post">
     <input type="hidden" name="id" value="<?= (int)$v['VereinID'] ?>">
+
+    <div class="form-check mb-3">
+        <input type="checkbox" class="form-check-input" id="Aktiv" name="Aktiv" <?= !empty($v['Aktiv']) ? 'checked' : '' ?>>
+        <label class="form-check-label" for="Aktiv">Aktiv</label>
+    </div>
 
     <div class="mb-3">
         <label class="form-label">Name</label>

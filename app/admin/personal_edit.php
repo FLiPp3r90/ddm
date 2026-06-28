@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/admin_init.php';
+require_once __DIR__ . '/../includes/vereine_helper.php';
 $navCurrent = 'personal_edit.php';
 
 function esc($val) { return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8'); }
@@ -26,9 +27,11 @@ function personalExistsForTeam(mysqli $mysqli, string $vorname, string $nachname
 
 $id = intval($_GET['id'] ?? 0);
 $fehlermeldung = null;
+$originalVid = 0;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = intval($_POST['ID'] ?? 0);
+    $originalVid = intval($_POST['OriginalVID'] ?? 0);
     $Aktiv = isset($_POST['Aktiv']) ? 1 : 0;
     $Vorname = trim((string)($_POST['Vorname'] ?? ''));
     $Nachname = trim((string)($_POST['Nachname'] ?? ''));
@@ -36,6 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($Vorname === '' || $Nachname === '' || $VID <= 0) {
         $fehlermeldung = 'Bitte Vorname, Nachname und Verein ausfüllen.';
+    } elseif (!vereinIsAssignable($mysqli, $VID, $originalVid)) {
+        $fehlermeldung = 'Das gewählte Rennteam ist nicht aktiv.';
     } elseif (personalExistsForTeam($mysqli, $Vorname, $Nachname, $VID, $id)) {
         $fehlermeldung = 'Ein Fahrer mit diesem Namen existiert bereits bei diesem Verein.';
     } elseif ($id > 0) {
@@ -92,7 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $p = ['ID' => 0, 'Aktiv' => 1, 'Vorname' => '', 'Nachname' => '', 'VID' => ''];
 }
 
-$vereine = $mysqli->query('SELECT VereinID, Name FROM vereine ORDER BY Name')->fetch_all(MYSQLI_ASSOC);
+$currentVid = (int)($p['VID'] ?? 0);
+$vereine = vereineSelectableForPersonal($mysqli, $currentVid);
 
 $pageTitle = 'Fahrer ' . ($id > 0 ? 'bearbeiten' : 'anlegen');
 require __DIR__ . '/../includes/head.php';
@@ -108,6 +114,7 @@ require __DIR__ . '/../includes/head.php';
 
   <form method="post">
     <input type="hidden" name="ID" value="<?= esc($p['ID']) ?>">
+    <input type="hidden" name="OriginalVID" value="<?= (int)$currentVid ?>">
     <div class="form-check">
       <input type="checkbox" class="form-check-input" id="Aktiv" name="Aktiv" <?= $p['Aktiv'] ? 'checked' : '' ?>>
       <label class="form-check-label" for="Aktiv">Aktiv</label>
@@ -125,8 +132,9 @@ require __DIR__ . '/../includes/head.php';
       <select class="form-select" name="VID" required>
         <option value="">Bitte wählen...</option>
         <?php foreach ($vereine as $v): ?>
+        <?php $inactive = (int)($v['Aktiv'] ?? 1) !== 1; ?>
         <option value="<?= (int)$v['VereinID'] ?>" <?= (int)$p['VID'] === (int)$v['VereinID'] ? 'selected' : '' ?>>
-            <?= esc($v['Name']) ?>
+            <?= esc($v['Name']) ?><?= $inactive ? ' (inaktiv)' : '' ?>
         </option>
         <?php endforeach; ?>
       </select>

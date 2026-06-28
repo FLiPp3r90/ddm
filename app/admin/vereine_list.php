@@ -31,6 +31,7 @@ require __DIR__ . '/../includes/head.php';
   <thead>
     <tr>
       <th>Name</th>
+      <th class="center">Aktiv</th>
       <th class="actions">Aktion</th>
     </tr>
   </thead>
@@ -39,6 +40,7 @@ require __DIR__ . '/../includes/head.php';
   <?php while($row = $res->fetch_assoc()): ?>
     <tr>
       <td><?= htmlspecialchars($row['Name']) ?></td>
+      <td class="center"><?= !empty($row['Aktiv']) ? 'Ja' : 'Nein' ?></td>
       <td class="actions">
         <a href="vereine_edit.php?id=<?= $row['VereinID'] ?>"
            class="btn btn-sm btn-primary">
