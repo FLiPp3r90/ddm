@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/includes/gesamtwertung_scoring.php';
 
 if (getenv('APP_ENV') === 'dev') {
     ini_set('display_errors', '1');
@@ -102,8 +103,17 @@ while ($row = $res->fetch_assoc()) {
     $matrix[$fid]['gesamt'] += $row['Punkte'];
 }
 
+foreach ($matrix as &$fahrer) {
+    $fahrer['platz_sum'] = gesamtwertungPlacementSum($fahrer['daten'], $orte);
+}
+unset($fahrer);
+
 uasort($matrix, static function (array $a, array $b): int {
-    return $b['gesamt'] <=> $a['gesamt'];
+    if ($a['gesamt'] !== $b['gesamt']) {
+        return $b['gesamt'] <=> $a['gesamt'];
+    }
+
+    return $a['platz_sum'] <=> $b['platz_sum'];
 });
 ?>
 <?php
@@ -120,6 +130,8 @@ require __DIR__ . '/includes/head.php';
 <p class="text-muted mb-3">
     Es zählen nur Ergebnisse von Rennen, die unter
     <em>Ergebnisse → Rennen abschließen</em> als abgeschlossen markiert sind.
+    Bei Punktgleichstand entscheidet die Summe der Platzierungen (niedriger ist besser).
+    Fehlende Rennen zählen als virtuelle Platzierung <?= GESAMTWERTUNG_VIRTUAL_POS ?>.
 </p>
 
 <form method="GET" class="mb-3">
@@ -150,6 +162,7 @@ require __DIR__ . '/includes/head.php';
         <th class="center"><?= htmlspecialchars($o['RoName']) ?></th>
     <?php endforeach; ?>
 
+    <th class="num">Σ Plätze</th>
     <th class="num">Gesamt</th>
 </tr>
 </thead>
@@ -164,22 +177,30 @@ require __DIR__ . '/includes/head.php';
 <?php else: ?>
 <?php
 $platz = 1;
-$letzte = null;
+$letztePunkte = null;
+$letztePlatzSum = null;
 $offset = 0;
 ?>
 <?php foreach ($matrix as $fahrer): ?>
 <tr>
     <td class="center num">
         <?php
-        if ($letzte !== null && $fahrer['gesamt'] < $letzte) {
+        if ($letztePunkte !== null && (
+            $fahrer['gesamt'] < $letztePunkte
+            || ($fahrer['gesamt'] === $letztePunkte && $fahrer['platz_sum'] > $letztePlatzSum)
+        )) {
             $platz += 1 + $offset;
             $offset = 0;
-        } elseif ($letzte !== null && $fahrer['gesamt'] === $letzte) {
+        } elseif ($letztePunkte !== null
+            && $fahrer['gesamt'] === $letztePunkte
+            && $fahrer['platz_sum'] === $letztePlatzSum
+        ) {
             $offset++;
         }
 
         echo $platz;
-        $letzte = $fahrer['gesamt'];
+        $letztePunkte = $fahrer['gesamt'];
+        $letztePlatzSum = $fahrer['platz_sum'];
         ?>
     </td>
 
@@ -202,12 +223,13 @@ $offset = 0;
 
                 echo '<div class="' . htmlspecialchars($class) . '">[' . (int)$d['pos'] . '] ' . (int)$d['punkte'] . '</div>';
             } else {
-                echo '-';
+                echo '<div class="text-muted">[' . GESAMTWERTUNG_VIRTUAL_POS . ']</div>';
             }
             ?>
         </td>
     <?php endforeach; ?>
 
+    <td class="num"><?= (int)$fahrer['platz_sum'] ?></td>
     <td class="num"><strong><?= (int)$fahrer['gesamt'] ?></strong></td>
 </tr>
 <?php endforeach; ?>
