@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mysql:
     image: mysql:8.0
@@ -21,6 +19,44 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  mysql-ddm:
+    image: mysql:8.0
+    container_name: mysql_container_ddm
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: ddm
+      MYSQL_USER: ddm 
+      MYSQL_PASSWORD: ddm
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data_ddm:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - ddm_test_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  phpmyadmin-ddm:
+    image: phpmyadmin:5-apache
+    container_name: phpmyadmin_ddm_container
+    ports:
+      - "8082:80"
+    environment:
+      PMA_HOST: mysql-ddm
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: root_password
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      mysql-ddm:
+        condition: service_healthy
+    networks:
+      - ddm_test_network
 
   ddm:
     build:
@@ -77,6 +113,8 @@ volumes:
   mysql_data:
   portainer_data:
   wordpress_data:
+  mysql_data_ddm:
 
 networks:
   ddm_network:
+  ddm_test_network:

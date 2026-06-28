@@ -71,7 +71,9 @@ docker compose up -d
 |--------|-----|--------------|
 | DDM App | [http://localhost:8080](http://localhost:8080) | PHP-Frontend + API |
 | WordPress | [http://localhost:8081](http://localhost:8081) | CMS mit DDM-Shortcodes |
+| phpMyAdmin (mysql-ddm) | [http://localhost:8082](http://localhost:8082) | DB-Admin für `mysql-ddm` |
 | MySQL | `127.0.0.1:3306` | Datenbank |
+| MySQL (DDM) | `127.0.0.1:3307` | Separate DDM-Datenbank |
 | Portainer | [http://localhost:9000](http://localhost:9000) | Container-Verwaltung |
 
 **Datenbank-Zugang (Standard):**
