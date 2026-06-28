@@ -2,11 +2,6 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/database.php';
 
-if (getenv('APP_ENV') === 'dev') {
-    ini_set('display_errors', '1');
-    error_reporting(E_ALL);
-}
-
 $navCurrent = 'ewige_wertung.php';
 
 /**

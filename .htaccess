@@ -1,0 +1,7 @@
+# Falls das Repository-Verzeichnis fälschlich als Document Root dient:
+<Files "config.php">
+    Require all denied
+</Files>
+<Files "config.example.php">
+    Require all denied
+</Files>
