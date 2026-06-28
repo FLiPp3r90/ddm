@@ -52,6 +52,7 @@ services:
     volumes:
       - wordpress_data:/var/www/html
       - ./wordpress/mu-plugins/ddm-api.php:/var/www/html/wp-content/mu-plugins/ddm-api.php:ro
+      - ./wordpress/mu-plugins/ddm-api.css:/var/www/html/wp-content/mu-plugins/ddm-api.css:ro
     depends_on:
       mysql:
         condition: service_healthy

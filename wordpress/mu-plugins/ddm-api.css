@@ -1,0 +1,289 @@
+/* DDM API – WordPress Tabellen (an DDM Rennverwaltung angelehnt) */
+
+:root {
+    --ddm-blue: #1e40af;
+    --ddm-blue-light: #3b82f6;
+    --ddm-blue-dark: #1e3a8a;
+    --ddm-blue-soft: #dbeafe;
+    --ddm-red: #dc2626;
+    --ddm-red-soft: #fee2e2;
+    --ddm-gold: #fbbf24;
+    --ddm-silver: #cbd5e1;
+    --ddm-bronze: #d97706;
+}
+
+.ddm-api-wrap {
+    margin: 1.5rem 0;
+    font-family: inherit;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+/* Volle Breite – bricht aus schmalen WordPress-Content-Containern aus (zentriert) */
+.ddm-api-wide {
+    clear: both;
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    padding-left: clamp(1rem, 3vw, 2rem);
+    padding-right: clamp(1rem, 3vw, 2rem);
+}
+
+/* Theme-Container (Block-/Classic-Themes) nicht einschränken */
+.entry-content .ddm-api-wrap,
+.wp-block-post-content .ddm-api-wrap,
+.post-content .ddm-api-wrap,
+.page-content .ddm-api-wrap,
+.is-layout-constrained .ddm-api-wrap,
+.wp-block-group .ddm-api-wrap {
+    max-width: none;
+    width: 100%;
+}
+
+.entry-content .ddm-api-wide,
+.wp-block-post-content .ddm-api-wide,
+.is-layout-constrained .ddm-api-wide {
+    max-width: 100vw !important;
+    width: 100vw !important;
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+}
+
+.ddm-api-card {
+    background: #fff;
+    border: 1px solid var(--ddm-blue-soft);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(30, 58, 138, 0.08);
+    overflow: hidden;
+    width: 100%;
+    max-width: none;
+    margin-left: 0;
+    margin-right: auto;
+}
+
+.ddm-api-card-header {
+    background: linear-gradient(135deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 55%, var(--ddm-red) 100%);
+    color: #fff;
+    padding: 1rem 1.25rem 0.85rem;
+}
+
+.ddm-api-card-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.ddm-api-racing-stripe {
+    height: 4px;
+    margin-top: 0.65rem;
+    border-radius: 999px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--ddm-red) 0 14px,
+        #fff 14px 28px,
+        var(--ddm-blue-light) 28px 42px,
+        #fff 42px 56px
+    );
+}
+
+.ddm-api-lead {
+    margin: 0;
+    padding: 0.85rem 1.25rem 0;
+    color: #4b5563;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.ddm-api-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 1rem 1rem;
+    width: 100%;
+    max-width: none;
+}
+
+.ddm-api-card .ddm-api-table-wrap {
+    padding-top: 0.75rem;
+}
+
+.ddm-api-table {
+    width: 100%;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.92rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    table-layout: auto;
+}
+
+/* Ewige Wertung: genug Platz für alle Spalten */
+.ddm-api-table.ddm-api-table-ewig {
+    min-width: 72rem;
+}
+
+.ddm-api-table th,
+.ddm-api-table td {
+    padding: 0.55rem 0.7rem;
+    border-bottom: 1px solid #eef2f7;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.ddm-api-table thead th {
+    background: #f8fafc;
+    color: var(--ddm-blue-dark);
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    border-bottom: 2px solid var(--ddm-blue-soft);
+}
+
+.ddm-api-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.ddm-api-table tbody tr:hover td {
+    background: #f0f7ff;
+}
+
+.ddm-api-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ddm-api-table .center {
+    text-align: center;
+}
+
+/* Ewige Wertung – sticky Fahrer-Spalte auf schmalen Screens */
+.ddm-api-table-ewig .ddm-sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: inherit;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+}
+
+.ddm-api-table-ewig thead .ddm-sticky-col {
+    z-index: 3;
+    background: #f8fafc;
+}
+
+.ddm-api-table-ewig .ddm-sticky-col-2 {
+    position: sticky;
+    left: 3.2rem;
+    z-index: 2;
+    background: inherit;
+    min-width: 9rem;
+    font-weight: 600;
+}
+
+.ddm-api-table-ewig thead .ddm-sticky-col-2 {
+    z-index: 3;
+    background: #f8fafc;
+}
+
+.ddm-api-table-ewig .ddm-col-group-stats {
+    border-left: 2px solid var(--ddm-blue-soft);
+}
+
+.ddm-api-table-ewig .ddm-punkte-col {
+    font-size: 1rem;
+    color: var(--ddm-blue-dark);
+}
+
+/* Podiumsplätze */
+.ddm-pos {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.ddm-pos-1 { background: var(--ddm-gold); color: #78350f; }
+.ddm-pos-2 { background: var(--ddm-silver); color: #334155; }
+.ddm-pos-3 { background: #fde68a; color: #92400e; }
+
+.ddm-api-table tr.ddm-row-top1 td { background: #fffbeb; }
+.ddm-api-table tr.ddm-row-top2 td { background: #f8fafc; }
+.ddm-api-table tr.ddm-row-top3 td { background: #fff7ed; }
+
+/* Saison-Titel Badges */
+.ddm-titel-col {
+    white-space: nowrap;
+}
+
+.ddm-titel-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem 0.45rem;
+    margin-right: 0.25rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.ddm-titel-meister { background: #fef3c7; color: #92400e; }
+.ddm-titel-vize { background: #e2e8f0; color: #475569; }
+.ddm-titel-dritte { background: #ffedd5; color: #9a3412; }
+
+/* Status-Badges (Renntermine) */
+.ddm-api-badge {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.ddm-api-badge-beendet { background: #d1e7dd; color: #0f5132; }
+.ddm-api-badge-heute { background: #fff3cd; color: #664d03; }
+.ddm-api-badge-bevorstehend { background: #cfe2ff; color: #084298; }
+.ddm-api-badge-vergangen { background: #e2e3e5; color: #41464b; }
+.ddm-api-badge-abgeschlossen { background: #f8d7da; color: #842029; }
+
+.ddm-api-table tr.ddm-row-next td { background: #fff8e1 !important; font-weight: 600; }
+
+.ddm-api-error {
+    color: #842029;
+    padding: 0.75rem;
+    border: 1px solid #f5c2c7;
+    background: #f8d7da;
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+    .ddm-api-wide {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .ddm-api-table {
+        font-size: 0.84rem;
+    }
+
+    .ddm-api-table th,
+    .ddm-api-table td {
+        padding: 0.45rem 0.5rem;
+    }
+
+    .ddm-api-table-ewig .ddm-hide-mobile {
+        display: none;
+    }
+
+    .ddm-api-table.ddm-api-table-ewig {
+        min-width: 36rem;
+    }
+}

@@ -1,12 +1,67 @@
 <?php
 /**
- * Plugin Name: DDM API Test
- * Description: Shortcodes zum Testen der DDM-JSON-API aus WordPress.
- * Version: 0.1.0
+ * Plugin Name: DDM API
+ * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
+ * Version: 0.3.0
  */
 
 if (!defined('ABSPATH')) {
     exit;
+}
+
+function ddm_api_enqueue_assets(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+
+    $cssPath = WPMU_PLUGIN_DIR . '/ddm-api.css';
+    if (file_exists($cssPath)) {
+        wp_enqueue_style(
+            'ddm-api',
+            content_url('mu-plugins/ddm-api.css'),
+            [],
+            (string)filemtime($cssPath)
+        );
+    }
+}
+
+function ddm_api_pos_html(int $rang): string
+{
+    if ($rang >= 1 && $rang <= 3) {
+        return '<span class="ddm-pos ddm-pos-' . $rang . '">' . esc_html((string)$rang) . '</span>';
+    }
+
+    return esc_html((string)$rang);
+}
+
+function ddm_api_titel_html(array $row): string
+{
+    $meister = (int)($row['meistertitel'] ?? 0);
+    $vize = (int)($row['vizetitel'] ?? 0);
+    $dritte = (int)($row['dritte_titel'] ?? 0);
+
+    return '<span class="ddm-titel-col">'
+        . '<span class="ddm-titel-badge ddm-titel-meister" title="Meistertitel">🏆 ' . esc_html((string)$meister) . '</span>'
+        . '<span class="ddm-titel-badge ddm-titel-vize" title="Vizetitel">🥈 ' . esc_html((string)$vize) . '</span>'
+        . '<span class="ddm-titel-badge ddm-titel-dritte" title="Dritte Plätze">🥉 ' . esc_html((string)$dritte) . '</span>'
+        . '</span>';
+}
+
+function ddm_api_card_start(string $title): string
+{
+    return '<div class="ddm-api-card">'
+        . '<div class="ddm-api-card-header">'
+        . '<h3 class="ddm-api-card-title">' . esc_html($title) . '</h3>'
+        . '<div class="ddm-api-racing-stripe" aria-hidden="true"></div>'
+        . '</div>';
+}
+
+function ddm_api_card_end(): string
+{
+    return '</div>';
 }
 
 function ddm_api_base_url(): string
@@ -46,42 +101,305 @@ function ddm_api_fetch(string $endpoint): array
     return $data;
 }
 
-function ddm_api_render_json_block(array $data): string
+function ddm_api_error_html(array $data): string
 {
-    $json = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    return '<pre class="ddm-api-json" style="background:#111;color:#eee;padding:1rem;overflow:auto;border-radius:8px;">'
-        . esc_html((string)$json)
-        . '</pre>';
+    ddm_api_enqueue_assets();
+
+    return '<div class="ddm-api-error">'
+        . esc_html((string)$data['error'])
+        . (isset($data['url']) ? '<br><small>' . esc_html((string)$data['url']) . '</small>' : '')
+        . '</div>';
+}
+
+function ddm_api_table_start(array $headers, string $caption = '', string $tableClass = ''): string
+{
+    $class = 'ddm-api-table' . ($tableClass !== '' ? ' ' . esc_attr($tableClass) : '');
+    $html = '<div class="ddm-api-table-wrap"><table class="' . $class . '">';
+    if ($caption !== '') {
+        $html .= '<caption class="screen-reader-text">' . esc_html($caption) . '</caption>';
+    }
+    $html .= '<thead><tr>';
+    foreach ($headers as $header) {
+        $thClass = '';
+        if (is_array($header)) {
+            $thClass = isset($header['class']) ? ' class="' . esc_attr($header['class']) . '"' : '';
+            $label = (string)($header['label'] ?? '');
+        } else {
+            $label = (string)$header;
+        }
+        $html .= '<th' . $thClass . '>' . esc_html($label) . '</th>';
+    }
+    $html .= '</tr></thead><tbody>';
+
+    return $html;
+}
+
+function ddm_api_table_end(): string
+{
+    return '</tbody></table></div>';
+}
+
+function ddm_api_status_badge(string $status): string
+{
+    $labels = [
+        'beendet' => 'Beendet',
+        'heute' => 'Heute',
+        'bevorstehend' => 'Bevorstehend',
+        'vergangen' => 'Vergangen',
+    ];
+    $label = $labels[$status] ?? ucfirst($status);
+
+    return '<span class="ddm-api-badge ddm-api-badge-' . esc_attr($status) . '">'
+        . esc_html($label) . '</span>';
+}
+
+function ddm_api_render_renntermine(array $data): string
+{
+    ddm_api_enqueue_assets();
+    $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-renntermine">';
+    $html .= ddm_api_card_start('Renntermine ' . (int)($data['jahr'] ?? gmdate('Y')));
+
+    if (!empty($data['saison_abgeschlossen'])) {
+        $html .= '<p class="ddm-api-lead"><span class="ddm-api-badge ddm-api-badge-abgeschlossen">Saison abgeschlossen</span></p>';
+    } elseif (!empty($data['naechstes_rennen'])) {
+        $n = $data['naechstes_rennen'];
+        $html .= '<p class="ddm-api-lead"><strong>Nächstes Rennen:</strong> '
+            . esc_html((string)($n['datum_formatiert'] ?? ''))
+            . ' ' . esc_html((string)($n['zeit'] ?? ''))
+            . ' – ' . esc_html((string)($n['ort'] ?? ''))
+            . ' (' . esc_html((string)($n['tage_label'] ?? '')) . ')</p>';
+    } elseif (!empty($data['message'])) {
+        $html .= '<p class="ddm-api-lead">' . esc_html((string)$data['message']) . '</p>';
+    }
+
+    $termine = $data['termine'] ?? [];
+    if ($termine === []) {
+        $html .= '<p class="ddm-api-lead">Keine Termine vorhanden.</p>' . ddm_api_card_end() . '</div>';
+        return $html;
+    }
+
+    $html .= ddm_api_table_start(
+        ['Datum', 'Zeit', 'Ort', ['label' => 'Status', 'class' => 'center'], ['label' => 'Tage bis', 'class' => 'center']],
+        'Renntermine ' . (int)($data['jahr'] ?? gmdate('Y'))
+    );
+
+    foreach ($termine as $row) {
+        $rowClass = !empty($row['ist_naechstes']) ? ' class="ddm-row-next"' : '';
+        $status = (string)($row['status'] ?? '');
+        $tageLabel = $row['tage_label'] ?? '–';
+
+        $html .= '<tr' . $rowClass . '>';
+        $html .= '<td>' . esc_html((string)($row['datum_formatiert'] ?? '')) . '</td>';
+        $html .= '<td>' . esc_html((string)($row['zeit'] ?? '')) . '</td>';
+        $html .= '<td>' . esc_html((string)($row['ort'] ?? '')) . '</td>';
+        $html .= '<td class="center">' . ddm_api_status_badge($status) . '</td>';
+        $html .= '<td class="center">' . esc_html((string)$tageLabel) . '</td>';
+        $html .= '</tr>';
+    }
+
+    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+
+    return $html;
+}
+
+function ddm_api_render_gesamtwertung(array $data): string
+{
+    ddm_api_enqueue_assets();
+
+    $orte = $data['orte'] ?? [];
+    $standings = $data['standings'] ?? [];
+    $jahr = (int)($data['jahr'] ?? gmdate('Y'));
+
+    $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-gesamtwertung">';
+    $html .= ddm_api_card_start('Gesamtwertung ' . $jahr);
+
+    if ($standings === []) {
+        $html .= '<p class="ddm-api-lead">Für ' . esc_html((string)$jahr) . ' liegen noch keine Wertungsdaten vor.</p>';
+        $html .= ddm_api_card_end() . '</div>';
+        return $html;
+    }
+
+    $headers = [
+        ['label' => 'Pos', 'class' => 'center ddm-sticky-col'],
+        ['label' => 'Fahrer', 'class' => 'ddm-sticky-col-2'],
+    ];
+    foreach ($orte as $ort) {
+        $headers[] = ['label' => (string)($ort['name'] ?? ''), 'class' => 'center'];
+    }
+    $headers[] = ['label' => 'Punkte', 'class' => 'num'];
+
+    $html .= ddm_api_table_start($headers, 'Gesamtwertung ' . $jahr);
+
+    foreach ($standings as $row) {
+        $rang = (int)($row['rang'] ?? 0);
+        $rowClass = match ($rang) {
+            1 => ' class="ddm-row-top1"',
+            2 => ' class="ddm-row-top2"',
+            3 => ' class="ddm-row-top3"',
+            default => '',
+        };
+
+        $rennenByOrt = [];
+        foreach ($row['rennen'] ?? [] as $rennen) {
+            $rennenByOrt[(int)($rennen['ort_id'] ?? 0)] = $rennen;
+        }
+
+        $html .= '<tr' . $rowClass . '>';
+        $html .= '<td class="center ddm-sticky-col">' . ddm_api_pos_html($rang) . '</td>';
+        $html .= '<td class="ddm-sticky-col-2">' . esc_html((string)($row['name'] ?? '')) . '</td>';
+
+        foreach ($orte as $ort) {
+            $ortId = (int)($ort['id'] ?? 0);
+            $cell = $rennenByOrt[$ortId] ?? null;
+            if ($cell !== null && $cell['pos'] !== null) {
+                $cellHtml = '[' . (int)$cell['pos'] . '] ' . (int)$cell['punkte'];
+            } else {
+                $cellHtml = '–';
+            }
+            $html .= '<td class="center">' . esc_html($cellHtml) . '</td>';
+        }
+
+        $html .= '<td class="num ddm-punkte-col"><strong>' . esc_html((string)(int)($row['punkte_gesamt'] ?? 0)) . '</strong></td>';
+        $html .= '</tr>';
+    }
+
+    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+
+    return $html;
+}
+
+function ddm_api_render_ewige_wertung(array $data): string
+{
+    ddm_api_enqueue_assets();
+
+    $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-ewige-wertung">';
+    $html .= ddm_api_card_start('Ewige Wertung');
+
+    if (!empty($data['hinweis'])) {
+        $html .= '<p class="ddm-api-lead">' . esc_html((string)$data['hinweis']) . '</p>';
+    }
+
+    $standings = $data['standings'] ?? [];
+    if ($standings === []) {
+        $html .= '<p class="ddm-api-lead">Noch keine Ergebnisse vorhanden.</p>';
+        $html .= ddm_api_card_end() . '</div>';
+        return $html;
+    }
+
+    $html .= ddm_api_table_start([
+        ['label' => 'Pos', 'class' => 'center ddm-sticky-col'],
+        ['label' => 'Fahrer', 'class' => 'ddm-sticky-col-2'],
+        ['label' => 'Team', 'class' => 'ddm-hide-mobile'],
+        ['label' => 'Saisons', 'class' => 'num ddm-hide-mobile'],
+        ['label' => 'Erste', 'class' => 'center ddm-hide-mobile'],
+        ['label' => 'Letzte', 'class' => 'center ddm-hide-mobile'],
+        ['label' => 'Rennen', 'class' => 'num'],
+        ['label' => '1.', 'class' => 'num ddm-col-group-stats'],
+        ['label' => '2.', 'class' => 'num'],
+        ['label' => '3.', 'class' => 'num'],
+        ['label' => 'Punkte', 'class' => 'num ddm-punkte-col'],
+        ['label' => 'Ø/Rennen', 'class' => 'num ddm-hide-mobile'],
+        ['label' => 'Titel', 'class' => ''],
+    ], 'Ewige Wertung', 'ddm-api-table-ewig');
+
+    foreach ($standings as $row) {
+        $rang = (int)($row['rang'] ?? 0);
+        $rowClass = match ($rang) {
+            1 => ' class="ddm-row-top1"',
+            2 => ' class="ddm-row-top2"',
+            3 => ' class="ddm-row-top3"',
+            default => '',
+        };
+
+        $html .= '<tr' . $rowClass . '>';
+        $html .= '<td class="center ddm-sticky-col">' . ddm_api_pos_html($rang) . '</td>';
+        $html .= '<td class="ddm-sticky-col-2">' . esc_html((string)($row['name'] ?? '')) . '</td>';
+        $html .= '<td class="ddm-hide-mobile">' . esc_html((string)($row['team'] ?? '–')) . '</td>';
+        $html .= '<td class="num ddm-hide-mobile">' . esc_html((string)(int)($row['saisons'] ?? 0)) . '</td>';
+        $html .= '<td class="center ddm-hide-mobile">' . esc_html((string)(int)($row['erste_saison'] ?? 0)) . '</td>';
+        $html .= '<td class="center ddm-hide-mobile">' . esc_html((string)(int)($row['letzte_saison'] ?? 0)) . '</td>';
+        $html .= '<td class="num">' . esc_html((string)(int)($row['rennen'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-col-group-stats">' . esc_html((string)(int)($row['siege'] ?? 0)) . '</td>';
+        $html .= '<td class="num">' . esc_html((string)(int)($row['zweite'] ?? 0)) . '</td>';
+        $html .= '<td class="num">' . esc_html((string)(int)($row['dritte'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-punkte-col"><strong>' . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
+        $html .= '<td class="num ddm-hide-mobile">' . esc_html(number_format((float)($row['punkte_pro_rennen'] ?? 0), 2, ',', '.')) . '</td>';
+        $html .= '<td>' . ddm_api_titel_html($row) . '</td>';
+        $html .= '</tr>';
+    }
+
+    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+
+    return $html;
+}
+
+function ddm_api_render_rennergebnisse(array $data): string
+{
+    ddm_api_enqueue_assets();
+
+    $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-rennergebnisse">';
+    $html .= ddm_api_card_start('Rennergebnisse');
+
+    $info = $data['rennen_info'] ?? null;
+    if (is_array($info)) {
+        $html .= '<p class="ddm-api-lead"><strong>'
+            . esc_html((string)($info['RoName'] ?? '')) . '</strong> – '
+            . esc_html(isset($info['RennDatum']) ? gmdate('d.m.Y', strtotime((string)$info['RennDatum'])) : '')
+            . ' (Starter: ' . esc_html((string)(int)($info['Starter'] ?? 0)) . ')</p>';
+    }
+
+    $ergebnisse = $data['ergebnisse'] ?? [];
+    if ($ergebnisse === []) {
+        $html .= '<p class="ddm-api-lead">Keine Ergebnisse vorhanden.</p>';
+        $html .= ddm_api_card_end() . '</div>';
+        return $html;
+    }
+
+    $html .= ddm_api_table_start([
+        ['label' => 'Pos', 'class' => 'center'],
+        'Fahrer',
+        'Team',
+        ['label' => 'Punkte', 'class' => 'num'],
+        'Nettozeit',
+        ['label' => 'Reifen', 'class' => 'num'],
+        'Endzeit',
+    ], 'Rennergebnisse');
+
+    foreach ($ergebnisse as $row) {
+        $pos = (int)($row['pos'] ?? 0);
+        $rowClass = match ($pos) {
+            1 => ' class="ddm-row-top1"',
+            2 => ' class="ddm-row-top2"',
+            3 => ' class="ddm-row-top3"',
+            default => '',
+        };
+        $ausfall = !empty($row['ausfall']);
+
+        $html .= '<tr' . $rowClass . '>';
+        $html .= '<td class="center">' . ddm_api_pos_html($pos) . '</td>';
+        $html .= '<td>' . esc_html((string)($row['name'] ?? '')) . '</td>';
+        $html .= '<td>' . esc_html((string)($row['team'] ?? '–')) . '</td>';
+        $html .= '<td class="num ddm-punkte-col"><strong>' . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
+        $html .= '<td>' . ($ausfall ? 'DNF' : esc_html((string)($row['zeit'] ?? '–'))) . '</td>';
+        $html .= '<td class="num">' . ($ausfall ? '–' : esc_html((string)(int)($row['reifen'] ?? 0))) . '</td>';
+        $html .= '<td>' . ($ausfall ? 'DNF' : esc_html((string)($row['gzeit'] ?? '–'))) . '</td>';
+        $html .= '</tr>';
+    }
+
+    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+
+    return $html;
 }
 
 add_shortcode('ddm_renntermine', function (array $atts): string {
     $atts = shortcode_atts(['jahr' => (string)gmdate('Y')], $atts, 'ddm_renntermine');
-    $endpoint = 'renntermine.php?jahr=' . rawurlencode($atts['jahr']);
-    $data = ddm_api_fetch($endpoint);
+    $data = ddm_api_fetch('renntermine.php?jahr=' . rawurlencode($atts['jahr']));
 
     if (isset($data['error'])) {
-        return '<div class="ddm-api-error" style="color:#b00020;">'
-            . esc_html((string)$data['error'])
-            . '<br><small>' . esc_html((string)($data['url'] ?? '')) . '</small></div>';
+        return ddm_api_error_html($data);
     }
 
-    $html = '<div class="ddm-api-renntermine">';
-    if (!empty($data['saison_abgeschlossen'])) {
-        $html .= '<p><strong>Saison abgeschlossen</strong></p>';
-    } elseif (!empty($data['naechstes_rennen'])) {
-        $n = $data['naechstes_rennen'];
-        $html .= '<p><strong>Nächstes Rennen:</strong> '
-            . esc_html((string)($n['datum_formatiert'] ?? ''))
-            . ' – ' . esc_html((string)($n['ort'] ?? ''))
-            . ' (' . esc_html((string)($n['tage_label'] ?? '')) . ')</p>';
-    } elseif (!empty($data['message'])) {
-        $html .= '<p>' . esc_html((string)$data['message']) . '</p>';
-    }
-
-    $html .= ddm_api_render_json_block($data);
-    $html .= '</div>';
-
-    return $html;
+    return ddm_api_render_renntermine($data);
 });
 
 add_shortcode('ddm_gesamtwertung', function (array $atts): string {
@@ -89,18 +407,38 @@ add_shortcode('ddm_gesamtwertung', function (array $atts): string {
     $data = ddm_api_fetch('gesamtwertung.php?jahr=' . rawurlencode($atts['jahr']));
 
     if (isset($data['error'])) {
-        return '<div class="ddm-api-error" style="color:#b00020;">' . esc_html((string)$data['error']) . '</div>';
+        return ddm_api_error_html($data);
     }
 
-    return ddm_api_render_json_block($data);
+    return ddm_api_render_gesamtwertung($data);
 });
 
 add_shortcode('ddm_ewige_wertung', function (): string {
     $data = ddm_api_fetch('ewige_wertung.php');
 
     if (isset($data['error'])) {
-        return '<div class="ddm-api-error" style="color:#b00020;">' . esc_html((string)$data['error']) . '</div>';
+        return ddm_api_error_html($data);
     }
 
-    return ddm_api_render_json_block($data);
+    return ddm_api_render_ewige_wertung($data);
+});
+
+add_shortcode('ddm_rennergebnisse', function (array $atts): string {
+    $atts = shortcode_atts([
+        'jahr' => (string)gmdate('Y'),
+        'rennen' => '',
+    ], $atts, 'ddm_rennergebnisse');
+
+    $endpoint = 'rennergebnisse.php?jahr=' . rawurlencode($atts['jahr']);
+    if ($atts['rennen'] !== '') {
+        $endpoint .= '&rennen=' . rawurlencode($atts['rennen']);
+    }
+
+    $data = ddm_api_fetch($endpoint);
+
+    if (isset($data['error'])) {
+        return ddm_api_error_html($data);
+    }
+
+    return ddm_api_render_rennergebnisse($data);
 });
