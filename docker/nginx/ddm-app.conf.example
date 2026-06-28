@@ -1,0 +1,74 @@
+# DDM — Nginx-Beispiel (Entsprechung zu app/.htaccess)
+#
+# Document Root = app/ (z. B. /var/www/ddm/app)
+# PHP-FPM Socket oder upstream anpassen.
+#
+# Einbinden: include /etc/nginx/snippets/ddm-app.conf;
+# oder als server { } Block auf dem vHost.
+
+server {
+    listen 80;
+    server_name rennen.example.com;
+
+    root /var/www/ddm/app;
+    index index.php;
+
+    # Kein Zugriff auf sensible Verzeichnisse
+    location ^~ /sql/ {
+        deny all;
+        return 403;
+    }
+
+    location ^~ /var/ {
+        deny all;
+        return 403;
+    }
+
+    # includes/: nur statische Dateien (theme.css), keine PHP
+    location ^~ /includes/ {
+        location ~ \.php$ {
+            deny all;
+            return 403;
+        }
+        try_files $uri =404;
+    }
+
+    location = /database.php {
+        deny all;
+        return 403;
+    }
+
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+    }
+
+    location ^~ /admin/ {
+        location ~ \.php$ {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        }
+        try_files $uri =404;
+    }
+
+    location ^~ /api/ {
+        location ~ \.php$ {
+            include fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        }
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Alle übrigen .php-Dateien (z. B. includes/*.php im Root-Pfad) blockieren
+    location ~ \.php$ {
+        deny all;
+        return 403;
+    }
+}
