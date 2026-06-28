@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/includes/rennzeiten_scoring.php';
 require_once __DIR__ . '/includes/rennergebnisse_data.php';
 
 $navCurrent = 'rennzeiten_list.php';
