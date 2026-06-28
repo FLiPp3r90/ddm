@@ -17,6 +17,7 @@ if (!$rennzeitenEmbedded) {
 }
 
 require_once __DIR__ . '/includes/rennzeiten_scoring.php';
+require_once __DIR__ . '/saison_helper.php';
 
 if ($rennzeitenEmbedded) {
     $rennenID = (int)($_GET['id'] ?? $_POST['rennen'] ?? 0);
@@ -95,7 +96,9 @@ if ($rennenJahr <= 0) {
 }
 
 $rennenBeendet = (int)($rennen['Beendet'] ?? 0) === 1;
+$ergebnisseBearbeitbar = !$rennenBeendet;
 $beendetMessage = isset($_GET['beendet_ok']) ? 'Rennen-Status wurde aktualisiert.' : '';
+$gesperrtMessage = isset($_GET['gesperrt']) ? rennenErgebnisseGesperrtMeldung() : '';
 
 /* =========================================================
    RENNEN ABGESCHLOSSEN
@@ -122,6 +125,10 @@ if (isset($_POST['toggle_beendet'])) {
 
 if (isset($_POST['delete_id'])) {
     verifyCsrf();
+
+    if (!$ergebnisseBearbeitbar) {
+        redirectSelf($rennenID, ['gesperrt' => 1]);
+    }
 
     $deleteId = (int)$_POST['delete_id'];
     if ($deleteId > 0) {
@@ -229,6 +236,10 @@ $saveErrors = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     verifyCsrf();
+
+    if (!$ergebnisseBearbeitbar) {
+        $saveErrors[] = rennenErgebnisseGesperrtMeldung();
+    } else {
 
     $fahrerIDs = $_POST['FahrerID'] ?? [];
     $zeiten = $_POST['Zeit'] ?? [];
@@ -350,6 +361,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
             $mysqli->rollback();
             $saveErrors[] = $e->getMessage();
         }
+    }
     }
 }
 
@@ -571,6 +583,10 @@ document.addEventListener('DOMContentLoaded', () => {
     </form>
 </div>
 
+<?php if ($gesperrtMessage !== ''): ?>
+<div class="alert alert-warning"><?= htmlspecialchars($gesperrtMessage) ?></div>
+<?php endif; ?>
+
 <?php if ($beendetMessage !== ''): ?>
 <div class="alert alert-success"><?= htmlspecialchars($beendetMessage) ?></div>
 <?php endif; ?>
@@ -585,6 +601,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 <?php endif; ?>
 
+<?php if ($ergebnisseBearbeitbar): ?>
 <form method="POST" class="mb-4"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
     <input type="hidden" name="rennen" value="<?= $rennenID ?>">
@@ -622,6 +639,11 @@ document.addEventListener('DOMContentLoaded', () => {
         Ergebnisse speichern
     </button>
 </form>
+<?php else: ?>
+<div class="alert alert-info mb-4">
+    <?= htmlspecialchars(rennenErgebnisseGesperrtMeldung()) ?>
+</div>
+<?php endif; ?>
 
 <div class="ddm-table-wrap">
 <div class="table-responsive">
@@ -634,14 +656,16 @@ document.addEventListener('DOMContentLoaded', () => {
     <th>Gesamt</th>
     <th class="num">Reifen</th>
     <th class="num">Punkte</th>
+    <?php if ($ergebnisseBearbeitbar): ?>
     <th class="actions">Aktion</th>
+    <?php endif; ?>
 </tr>
 </thead>
 
 <tbody>
 <?php if ($data === []): ?>
 <tr>
-    <td colspan="7" class="empty-row">Noch keine Ergebnisse gespeichert.</td>
+    <td colspan="<?= $ergebnisseBearbeitbar ? 7 : 6 ?>" class="empty-row">Noch keine Ergebnisse gespeichert.</td>
 </tr>
 <?php endif; ?>
 
@@ -654,6 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <td><?= rennzeitenFormatResultZeit($r['GZeit'], $ausfall) ?></td>
     <td class="num"><?= $ausfall ? '-' : (int)$r['Reifen'] ?></td>
     <td class="num"><strong><?= (int)$r['Punkte'] ?></strong></td>
+    <?php if ($ergebnisseBearbeitbar): ?>
     <td class="actions">
         <form method="POST"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>
               onsubmit="return confirm('Eintrag wirklich löschen?');">
@@ -663,6 +688,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <button type="submit" class="btn btn-danger btn-sm">Löschen</button>
         </form>
     </td>
+    <?php endif; ?>
 </tr>
 <?php endforeach; ?>
 </tbody>

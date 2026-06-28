@@ -58,3 +58,24 @@ function saisonGesperrtMeldung(int $jahr): string
 {
     return "Die Saison {$jahr} ist abgeschlossen. Rennen dieser Saison können nicht mehr bearbeitet werden.";
 }
+
+function isRennenBeendet(mysqli $mysqli, int $rennenID): bool
+{
+    $stmt = $mysqli->prepare('SELECT Beendet FROM rennen WHERE RennID = ?');
+    $stmt->bind_param('i', $rennenID);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+
+    return $row !== null && (int)$row['Beendet'] === 1;
+}
+
+function rennenErgebnisseBearbeitbar(mysqli $mysqli, int $rennenID): bool
+{
+    return !isRennenBeendet($mysqli, $rennenID);
+}
+
+function rennenErgebnisseGesperrtMeldung(): string
+{
+    return 'Das Rennen ist abgeschlossen. Ergebnisse können nicht mehr bearbeitet werden. '
+        . 'Öffnen Sie das Rennen wieder, um Änderungen vorzunehmen.';
+}
