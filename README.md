@@ -10,7 +10,7 @@ Gebaut mit **PHP 8+** und **MySQL 8** — ohne Framework, leicht auf LAMP oder D
 
 | Bereich | Funktion |
 |---------|----------|
-| **Stammdaten** | Fahrer (`personal`), Vereine (`vereine`), Rennorte (`rennorte`) |
+| **Stammdaten** | Fahrer (`personal`), Vereine/Rennteams (`vereine`, aktiv/inaktiv), Rennorte (`rennorte`) |
 | **Rennen** | Termine anlegen, bearbeiten, als abgeschlossen markieren |
 | **Ergebnisse** | Zeiten (MM:SS:MI), Reifenstrafe, DNF; automatische Platzierung und Punkte |
 | **Gesamtwertung** | Saisonwertung nach abgeschlossenen Rennen, Jahr wählbar |
@@ -24,11 +24,11 @@ Gebaut mit **PHP 8+** und **MySQL 8** — ohne Framework, leicht auf LAMP oder D
 
 ## Tech-Stack
 
-- **PHP 8.2** (Apache im Docker-Container oder eingebauter Dev-Server)
+- **PHP 8.2** (Apache im Docker-Container, nginx + PHP-FPM beim Hoster, oder eingebauter Dev-Server)
 - **MySQL 8**
 - **Bootstrap 5** + gemeinsames Theme (`app/includes/theme.css`)
 - **WordPress 6.7** (optional, Port 8081) mit MU-Plugin `wordpress/mu-plugins/ddm-api.php`
-- **Docker Compose** — MySQL, DDM-App, WordPress, Portainer
+- **Docker Compose** — MySQL, DDM-App (Apache), WordPress, phpMyAdmin, Portainer
 
 ---
 
@@ -40,11 +40,15 @@ ddm/
 ├── config.example.php      # Vorlage für lokale Einrichtung
 ├── config.docker.php       # Konfiguration für Docker-Compose
 ├── app/                    # Webroot
+│   ├── .htaccess           # Zugriffsschutz (Apache)
 │   ├── index.php           # Weiterleitung zum Admin-Login
 │   ├── admin/              # Geschütztes Backend (Login erforderlich)
 │   ├── api/v1/             # JSON-API (öffentlich, read-only)
 │   ├── includes/           # Shared Logic, Auth, Scoring, Theme
 │   └── sql/                # Schema-Migrationen
+├── docker/
+│   ├── ddm/Dockerfile      # PHP 8.2 + Apache
+│   └── nginx/ddm-app.conf.example  # Entsprechung zu .htaccess für nginx
 ├── wordpress/mu-plugins/   # WordPress-Shortcodes + CSS
 └── docker-compose.yml
 ```
@@ -73,7 +77,7 @@ docker compose up -d
 | MySQL (DDM) | `127.0.0.1:3307` | Separate DDM-Datenbank |
 | Portainer | [http://localhost:9000](http://localhost:9000) | Container-Verwaltung |
 
-**Datenbank-Zugang (Standard):**
+**Datenbank-Zugang (Standard, Service `mysql`):**
 
 | Setting | Wert |
 |---------|------|
@@ -81,6 +85,8 @@ docker compose up -d
 | Datenbank | `usr_web30_1` |
 | Benutzer | `mysql_user` |
 | Passwort | `mysql_password` |
+
+Zusätzlich existiert der Service **`mysql-ddm`** (Port `3307`, DB `ddm`, User `ddm`) mit phpMyAdmin auf Port **8082**.
 
 Bestehendes Schema importieren, danach Migrationen aus `app/sql/` anwenden (siehe unten).
 
@@ -107,6 +113,8 @@ cd app
 php -S localhost:8080
 ```
 
+> **Hinweis:** Der eingebaute PHP-Server (`php -S`) wertet `.htaccess` **nicht** aus. Für lokale Entwicklung reicht das meist; für produktionsnahe Tests Apache (Docker) oder nginx + PHP-FPM verwenden.
+
 Mit sichtbaren Fehlermeldungen:
 
 ```bash
@@ -122,7 +130,7 @@ APP_ENV=dev php -S localhost:8080
 return [
     'app' => [
         'env' => 'dev',                        // dev | prod
-        'base_url' => 'http://localhost:8080', // für Login-Links per E-Mail
+        'base_url' => 'http://localhost:8080', // für Login-Links (Admin unter /admin/)
     ],
     'db' => [
         'host' => '127.0.0.1',
@@ -170,6 +178,8 @@ Weitere Funktionen:
 - Admin-Benutzer anlegen, bearbeiten, deaktivieren
 - Login-Link per E-Mail (Token, einmalig gültig)
 - Abgeschlossene Rennen (`Beendet = 1`) sind schreibgeschützt; „Rennen wieder öffnen“ im Admin möglich
+- **Rennteams (Vereine):** aktiv/inaktiv; nur aktive Teams bei der Fahrer-Zuordnung wählbar
+- **Eindeutigkeit:** Vereinsname unique; Kombination Vorname + Nachname + Verein unique pro Fahrer
 
 Schema: `app/sql/schema_admin_users.sql` (+ Migration `schema_admin_users_v2.sql` für E-Mail/Token)
 
@@ -258,7 +268,9 @@ DDM-App und WordPress können auf **demselben Server** oder **getrennt** (Subdom
 
 5. Datenbank importieren und Migrationen aus `app/sql/` ausführen.
 
-6. **Test im Browser** — diese URLs müssen JSON liefern:
+6. **Web-Zugriff absichern** — Apache: `app/.htaccess` ist im Repo enthalten; nginx: `docker/nginx/ddm-app.conf.example` anpassen (siehe Abschnitt **Web-Zugriff**).
+
+7. **Test im Browser** — diese URLs müssen JSON liefern:
 
    ```
    https://rennen.deine-domain.de/api/v1/gesamtwertung.php?jahr=2025
@@ -341,8 +353,63 @@ Die Fehlermeldung im Frontend zeigt bei API-Problemen die aufgerufene URL an (kl
 #### Sicherheit
 
 - `config.php` nie ins Webroot legen (nur neben `app/`).
-- Admin-Bereich `/admin/` ist separat passwortgeschützt; die JSON-API liefert nur öffentliche Wertungsdaten.
+- Admin-Bereich `/admin/` ist passwortgeschützt; die JSON-API liefert nur öffentliche Wertungsdaten (read-only).
+- Webroot absichern: nur `index.php`, `/admin/` und `/api/` erreichbar (siehe Abschnitt **Web-Zugriff**).
 - Für Produktion HTTPS auf beiden Seiten (WordPress + DDM) verwenden.
+
+---
+
+## Web-Zugriff absichern
+
+Im Webroot (`app/`) sollen nur diese Pfade erreichbar sein:
+
+| Erlaubt | Gesperrt |
+|---------|----------|
+| `/index.php` | `/database.php` |
+| `/admin/` | `/sql/`, `/var/` |
+| `/api/` | `/includes/*.php` |
+| `/includes/theme.css` (Stylesheet) | alle übrigen PHP-Dateien im Root |
+
+### Apache (`.htaccess`)
+
+Liegt in `app/.htaccess`; zusätzliche Absicherung in `app/sql/`, `app/includes/` und `app/var/`.
+
+Voraussetzung: `AllowOverride All` und `mod_rewrite` (im Docker-Image `ddm` bereits gesetzt).
+
+Nach Änderungen am Dockerfile:
+
+```bash
+docker compose build ddm && docker compose up -d ddm
+```
+
+### nginx + PHP-FPM
+
+`.htaccess` wird von nginx **ignoriert**. Stattdessen die Server-Konfiguration anpassen.
+
+Beispiel: `docker/nginx/ddm-app.conf.example` — gleiche Regeln wie oben, inkl. `fastcgi_pass` zu PHP-FPM.
+
+Kurzüberblick:
+
+```nginx
+root /pfad/zu/app;
+
+location ^~ /sql/   { return 403; }
+location ^~ /var/   { return 403; }
+location = /database.php { return 403; }
+
+location ^~ /includes/ {
+    location ~ \.php$ { return 403; }
+    try_files $uri =404;
+}
+
+location = /index.php { … fastcgi … }
+location ^~ /admin/   { … fastcgi … }
+location ^~ /api/     { … fastcgi … }
+
+location ~ \.php$ { return 403; }  # alles übrige PHP blockieren
+```
+
+`fastcgi_pass` und `root` an die Umgebung anpassen (Socket, Port, Unterverzeichnis).
 
 ---
 
@@ -398,6 +465,11 @@ Beim Speichern:
 | `schema_rennzeiten_verein.sql` | Team-Snapshot in Ergebnissen |
 | `schema_admin_users.sql` | Admin-Benutzer (Initial: admin/changeme) |
 | `schema_admin_users_v2.sql` | E-Mail, Login-Token, Pflicht-Passwortwechsel |
+| `schema_personal_unique_fahrer_team.sql` | Unique: Vorname + Nachname + Verein (`personal`) |
+| `schema_vereine_unique_name.sql` | Unique: Vereinsname |
+| `schema_vereine_aktiv.sql` | Spalte `vereine.Aktiv` (Rennteam aktiv/inaktiv) |
+
+Alle Migrationen der Reihe nach ausführen; bei Unique-Indizes vorher Duplikate bereinigen.
 
 ---
 
@@ -405,8 +477,9 @@ Beim Speichern:
 
 ```
 app/
+├── .htaccess                  # Zugriffsschutz (Apache)
 ├── index.php                  # Weiterleitung → admin/login.php
-├── database.php
+├── database.php               # DB-Verbindung (via .htaccess gesperrt)
 ├── admin/                     # Backend (Auth erforderlich)
 │   ├── index.php
 │   ├── gesamtwertung.php
@@ -415,11 +488,13 @@ app/
 │   └── …
 ├── api/v1/                    # JSON-API (öffentlich)
 ├── includes/
+│   ├── .htaccess              # blockiert direkten Zugriff auf *.php
 │   ├── bootstrap.php
-│   ├── app_config.php           # config.php laden
-│   ├── auth.php                 # Admin-Session, Login-Token
-│   ├── mail.php                 # E-Mail / Log-Transport
-│   ├── theme.css                # UI-Theme (Desktop + Mobile)
+│   ├── app_config.php         # config.php laden
+│   ├── auth.php               # Admin-Session, Login-Token
+│   ├── mail.php               # E-Mail / Log-Transport
+│   ├── theme.css              # UI-Theme (öffentlich lesbar)
+│   ├── vereine_helper.php     # aktive Rennteams für Fahrer-Formular
 │   ├── nav-admin.php
 │   ├── rennzeiten_scoring.php
 │   ├── gesamtwertung_scoring.php
@@ -427,8 +502,8 @@ app/
 │   ├── ewige_wertung_data.php
 │   ├── rennergebnisse_data.php
 │   └── renntermine_data.php
-├── sql/
-└── var/                         # Mail-Log (transport: log)
+├── sql/                       # Migrationen (.htaccess: kein Web-Zugriff)
+└── var/                       # Mail-Log (transport: log)
 ```
 
 ---
