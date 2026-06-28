@@ -230,6 +230,130 @@ Interaktive Filter setzen URL-Parameter: `ddm_gw_jahr`, `ddm_rg_jahr`, `ddm_rg_r
 
 ---
 
+### WordPress beim Hoster einbinden
+
+WordPress ruft die DDM-Daten **serverseitig** ab (`wp_remote_get`). Der Browser spricht die API nicht direkt an — wichtig für Shared Hosting und CORS.
+
+#### Übersicht
+
+```
+WordPress (z. B. www.deine-domain.de)
+    └── Shortcodes → wp_remote_get → DDM-API (öffentlich erreichbar)
+                                          └── https://rennen.deine-domain.de/api/v1/…
+```
+
+DDM-App und WordPress können auf **demselben Server** oder **getrennt** (Subdomain, anderer Hoster) laufen. Voraussetzung: WordPress-Server muss die API-URL per HTTP(S) erreichen können.
+
+#### Schritt 1 — DDM-App beim Hoster deployen
+
+1. Projekt hochladen (FTP, Git, Deploy-Tool).
+2. **Document Root** auf den Ordner `app/` zeigen lassen (nicht auf das gesamte Repository).
+3. `config.php` **eine Ebene über** `app/` ablegen (liegt im Repo neben `app/`, nicht im Webroot):
+
+   ```
+   /home/user/ddm/
+   ├── config.php          ← DB-Zugang, app.base_url, Mail
+   └── app/                ← Document Root (öffentlich)
+       ├── index.php
+       ├── api/v1/
+       └── admin/
+   ```
+
+4. `config.example.php` nach `config.php` kopieren und anpassen:
+   - `db.*` — MySQL-Zugangsdaten des Hosters
+   - `app.env` — `'prod'` für Produktion
+   - `app.base_url` — öffentliche URL der DDM-App (z. B. `https://rennen.deine-domain.de`) für Admin-Login-Links per E-Mail
+
+5. Datenbank importieren und Migrationen aus `app/sql/` ausführen.
+
+6. **Test im Browser** — diese URLs müssen JSON liefern:
+
+   ```
+   https://rennen.deine-domain.de/api/v1/gesamtwertung.php?jahr=2025
+   https://rennen.deine-domain.de/api/v1/ewige_wertung.php
+   ```
+
+   Die API ist read-only und absichtlich ohne Login erreichbar (nur Lesezugriff auf Wertungsdaten).
+
+#### Schritt 2 — MU-Plugin in WordPress kopieren
+
+Per FTP/SFTP oder Dateimanager des Hosters:
+
+```
+wp-content/mu-plugins/ddm-api.php
+wp-content/mu-plugins/ddm-api.css
+```
+
+Quelle im Repository: `wordpress/mu-plugins/`
+
+MU-Plugins werden automatisch geladen — **keine Aktivierung** im WordPress-Backend nötig. Der Ordner `mu-plugins` ggf. anlegen (`must-use plugins`).
+
+#### Schritt 3 — API-URL für WordPress konfigurieren
+
+Das Plugin liest die Basis-URL der API aus der Umgebungsvariable `DDM_API_URL` (ohne trailing slash, mit `/api/v1` am Ende).
+
+**Variante A — `wp-config.php` (empfohlen, funktioniert fast überall)**
+
+Vor der Zeile `/* That's all, stop editing! */` einfügen:
+
+```php
+putenv('DDM_API_URL=https://rennen.deine-domain.de/api/v1');
+```
+
+**Variante B — Apache `.htaccess` im WordPress-Webroot**
+
+```apache
+SetEnv DDM_API_URL https://rennen.deine-domain.de/api/v1
+```
+
+**Variante C — Umgebungsvariable beim Hoster**
+
+Manche Panel (Plesk, cPanel, Managed WordPress) erlauben Custom Environment Variables — dort `DDM_API_URL` setzen.
+
+> **Hinweis:** Der Fallback `http://ddm/api/v1` gilt nur für Docker. Beim Hoster **muss** `DDM_API_URL` gesetzt werden, sonst schlagen die Shortcodes fehl.
+
+#### Schritt 4 — Shortcodes auf Seiten einfügen
+
+Im Block-Editor (Shortcode-Block) oder Classic Editor:
+
+```
+[ddm_gesamtwertung]
+[ddm_ewige_wertung]
+[ddm_rennergebnisse]
+[ddm_renntermine jahr="2025"]
+```
+
+Seite veröffentlichen und im Frontend prüfen.
+
+#### Schritt 5 — Funktionstest & Fehlersuche
+
+| Problem | Lösung |
+|---------|--------|
+| „Ungültige API-Antwort“ / Timeout | API-URL im Browser testen; `DDM_API_URL` prüfen; HTTPS/HTTP konsistent |
+| Leere Tabelle | Noch keine abgeschlossenen Rennen / keine Daten für gewähltes Jahr |
+| Styling fehlt | `ddm-api.css` im Ordner `mu-plugins` vorhanden? |
+| Admin erreichbar, API nicht | Document Root muss `app/` sein; Pfad `/api/v1/` prüfen |
+| WordPress kann API nicht erreichen | Bei manchen Hostern blockiert `allow_url_fopen` / ausgehende HTTP — Support fragen oder API auf demselben Server betreiben |
+
+Die Fehlermeldung im Frontend zeigt bei API-Problemen die aufgerufene URL an (klein unter der Meldung).
+
+#### Typische Deployment-Varianten
+
+| Variante | DDM-App | WordPress | `DDM_API_URL` |
+|----------|---------|-----------|---------------|
+| Subdomain | `rennen.domain.de` → `app/` | `www.domain.de` | `https://rennen.domain.de/api/v1` |
+| Unterverzeichnis | `domain.de/rennen/` → `app/` | `domain.de` | `https://domain.de/rennen/api/v1` |
+| Gleicher Server, zwei vHosts | eigenes vHost | eigenes vHost | öffentliche URL der DDM-App |
+| Docker lokal | `:8080` | `:8081` | wie in `docker-compose.yml` |
+
+#### Sicherheit
+
+- `config.php` nie ins Webroot legen (nur neben `app/`).
+- Admin-Bereich `/admin/` ist separat passwortgeschützt; die JSON-API liefert nur öffentliche Wertungsdaten.
+- Für Produktion HTTPS auf beiden Seiten (WordPress + DDM) verwenden.
+
+---
+
 ## Wertungsregeln
 
 Zeiten werden als **MM:SS:MI** (Minuten : Sekunden : Hundertstelsekunden) gespeichert, intern als 6-stellige Ganzzahl.
