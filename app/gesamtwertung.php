@@ -70,11 +70,11 @@ require __DIR__ . '/includes/head.php';
 
 <div class="ddm-table-wrap">
 <div class="table-responsive">
-<table class="table table-striped table-hover ddm-table mb-0">
+<table class="table table-striped table-hover ddm-table mb-0 ddm-table-gesamt">
 <thead>
 <tr>
-    <th class="center">Platz</th>
-    <th>Fahrer</th>
+    <th class="center ddm-sticky-col">Platz</th>
+    <th class="ddm-sticky-col-2">Fahrer</th>
 
     <?php foreach ($orte as $o): ?>
         <th class="center"><?= htmlspecialchars($o['RoName']) ?></th>
@@ -100,7 +100,7 @@ $offset = 0;
 ?>
 <?php foreach ($matrix as $fahrer): ?>
 <tr>
-    <td class="center num">
+    <td class="center num ddm-sticky-col">
         <?php
         if ($letztePunkte !== null && (
             $fahrer['gesamt'] < $letztePunkte
@@ -121,7 +121,7 @@ $offset = 0;
         ?>
     </td>
 
-    <td><?= htmlspecialchars($fahrer['name']) ?></td>
+    <td class="ddm-sticky-col-2"><?= htmlspecialchars($fahrer['name']) ?></td>
 
     <?php foreach ($orte as $o): ?>
         <td class="center">

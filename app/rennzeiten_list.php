@@ -102,16 +102,16 @@ document.getElementById('rennenSelect')?.addEventListener('change', function () 
 <?php if ($ergebnisse !== []): ?>
 <div class="ddm-table-wrap">
 <div class="table-responsive">
-<table class="table table-striped table-hover ddm-table table-sm mb-0">
+<table class="table table-striped table-hover ddm-table table-sm mb-0 ddm-table-results">
 <thead>
 <tr>
-    <th class="center">Pos</th>
-    <th>Fahrer</th>
-    <th>Team</th>
+    <th class="center ddm-sticky-col">Pos</th>
+    <th class="ddm-sticky-col-2">Fahrer</th>
+    <th class="ddm-hide-mobile">Team</th>
     <th class="num">Punkte</th>
-    <th>Nettozeit</th>
-    <th class="num">Reifen (Strafe)</th>
-    <th>Endzeit</th>
+    <th class="ddm-col-zeit">Nettozeit</th>
+    <th class="num ddm-hide-mobile">Reifen (Strafe)</th>
+    <th class="ddm-col-zeit">Endzeit</th>
 </tr>
 </thead>
 <tbody>
@@ -129,13 +129,13 @@ $strafe = (int)$row['Reifen'] * 1;
 $ausfall = (int)($row['Ausfall'] ?? 0) === 1;
 ?>
 <tr class="<?= htmlspecialchars($class) ?>">
-    <td class="center num"><?= (int)$row['Pos'] ?></td>
-    <td><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
-    <td class="wrap"><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
+    <td class="center num ddm-sticky-col"><?= (int)$row['Pos'] ?></td>
+    <td class="ddm-sticky-col-2"><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
+    <td class="wrap ddm-hide-mobile"><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
     <td class="num"><strong><?= (int)$row['Punkte'] ?></strong></td>
-    <td><?= rennzeitenFormatResultZeit($row['Zeit'], $ausfall) ?></td>
-    <td class="num"><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
-    <td><?= rennzeitenFormatResultZeit($row['GZeit'], $ausfall) ?></td>
+    <td class="ddm-col-zeit"><?= rennzeitenFormatResultZeit($row['Zeit'], $ausfall) ?></td>
+    <td class="num ddm-hide-mobile"><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
+    <td class="ddm-col-zeit"><?= rennzeitenFormatResultZeit($row['GZeit'], $ausfall) ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody>

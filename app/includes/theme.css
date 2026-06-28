@@ -458,3 +458,143 @@ tr.pos3 > td:first-child {
     background-color: #eef2ff;
     cursor: not-allowed;
 }
+
+/* Sticky Spalten beim horizontalen Scrollen */
+.ddm-table-wrap .ddm-sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: #fff;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+}
+
+.ddm-table-wrap thead .ddm-sticky-col {
+    z-index: 4;
+    background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
+}
+
+.ddm-table-wrap .ddm-sticky-col-2 {
+    position: sticky;
+    left: var(--ddm-sticky-offset, 3.25rem);
+    z-index: 2;
+    background-color: #fff;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+}
+
+.ddm-table-wrap thead .ddm-sticky-col-2 {
+    z-index: 3;
+    background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > .ddm-sticky-col,
+.table-striped > tbody > tr:nth-of-type(odd) > .ddm-sticky-col-2 {
+    background-color: rgba(219, 234, 254, 0.35);
+}
+
+.table-hover > tbody > tr:hover > .ddm-sticky-col,
+.table-hover > tbody > tr:hover > .ddm-sticky-col-2 {
+    background-color: rgba(219, 234, 254, 0.65);
+}
+
+tr.pos1 > .ddm-sticky-col,
+tr.pos1 > .ddm-sticky-col-2 {
+    background: linear-gradient(90deg, rgba(254, 226, 226, 0.95), rgba(255, 255, 255, 0.95)) !important;
+}
+
+tr.pos2 > .ddm-sticky-col,
+tr.pos2 > .ddm-sticky-col-2 {
+    background: linear-gradient(90deg, rgba(219, 234, 254, 0.95), rgba(255, 255, 255, 0.95)) !important;
+}
+
+tr.pos3 > .ddm-sticky-col,
+tr.pos3 > .ddm-sticky-col-2 {
+    background: linear-gradient(90deg, rgba(239, 246, 255, 0.95), rgba(255, 255, 255, 0.95)) !important;
+}
+
+.ddm-table-gesamt {
+    --ddm-sticky-offset: 3.25rem;
+}
+
+.ddm-table-gesamt .ddm-sticky-col {
+    min-width: 3.25rem;
+}
+
+.ddm-table-gesamt .ddm-sticky-col-2 {
+    min-width: 7rem;
+    max-width: 10rem;
+    white-space: nowrap;
+}
+
+.ddm-table-ewig {
+    --ddm-sticky-offset: 3rem;
+}
+
+.ddm-table-ewig .ddm-sticky-col {
+    min-width: 3rem;
+}
+
+.ddm-table-ewig .ddm-sticky-col-2 {
+    min-width: 6.5rem;
+    white-space: nowrap;
+}
+
+.ddm-table-results {
+    --ddm-sticky-offset: 3rem;
+}
+
+.ddm-table-results .ddm-sticky-col {
+    min-width: 3rem;
+}
+
+.ddm-table-results .ddm-sticky-col-2 {
+    min-width: 6.5rem;
+    white-space: nowrap;
+}
+
+.ddm-col-zeit {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88rem;
+}
+
+@media (max-width: 768px) {
+    body.container {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .ddm-site-header {
+        padding: 0.85rem 1rem;
+        border-radius: 12px;
+    }
+
+    .ddm-brand-title {
+        font-size: 1.15rem;
+    }
+
+    .ddm-page-title {
+        font-size: 1.35rem;
+    }
+
+    .table.ddm-table thead th,
+    .table.ddm-table tbody td {
+        padding: 0.55rem 0.65rem;
+        font-size: 0.88rem;
+    }
+
+    .table.ddm-table thead th {
+        font-size: 0.72rem;
+    }
+
+    .ddm-hide-mobile {
+        display: none !important;
+    }
+
+    .pos-1,
+    .pos-2,
+    .pos-3 {
+        font-size: 0.78rem;
+        padding: 0.15rem 0.4rem;
+    }
+}
