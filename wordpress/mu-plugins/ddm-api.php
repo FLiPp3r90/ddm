@@ -502,9 +502,9 @@ function ddm_api_render_rennergebnisse(array $data): string
         'Fahrer',
         'Team',
         ['label' => 'Punkte', 'class' => 'num'],
-        'Nettozeit',
+        ['label' => 'Nettozeit', 'class' => 'ddm-col-zeit'],
         ['label' => 'Reifen', 'class' => 'num'],
-        'Endzeit',
+        ['label' => 'Endzeit', 'class' => 'ddm-col-zeit'],
     ], 'Rennergebnisse');
 
     foreach ($ergebnisse as $row) {
@@ -522,9 +522,9 @@ function ddm_api_render_rennergebnisse(array $data): string
         $html .= '<td>' . esc_html((string)($row['name'] ?? '')) . '</td>';
         $html .= '<td>' . esc_html((string)($row['team'] ?? '–')) . '</td>';
         $html .= '<td class="num ddm-punkte-col"><strong>' . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
-        $html .= '<td>' . ($ausfall ? 'DNF' : esc_html((string)($row['zeit'] ?? '–'))) . '</td>';
+        $html .= '<td class="ddm-col-zeit">' . esc_html((string)($row['zeit'] ?? '–')) . '</td>';
         $html .= '<td class="num">' . ($ausfall ? '–' : esc_html((string)(int)($row['reifen'] ?? 0))) . '</td>';
-        $html .= '<td>' . ($ausfall ? 'DNF' : esc_html((string)($row['gzeit'] ?? '–'))) . '</td>';
+        $html .= '<td class="ddm-col-zeit">' . esc_html((string)($row['gzeit'] ?? '–')) . '</td>';
         $html .= '</tr>';
     }
 

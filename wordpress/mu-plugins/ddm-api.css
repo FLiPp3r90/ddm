@@ -131,6 +131,12 @@
     cursor: not-allowed;
 }
 
+.ddm-col-zeit {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
 /* Ewige Wertung: Breite nur nach Inhalt */
 .ddm-api-ewige-wertung .ddm-api-card {
     min-width: 0;
