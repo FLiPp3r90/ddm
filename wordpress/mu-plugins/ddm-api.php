@@ -31,7 +31,7 @@ function ddm_api_enqueue_assets(): void
 
     wp_add_inline_style('ddm-api', '
         .ddm-api-wrap .ddm-api-card {
-            width: 100% !important;
+            width: fit-content !important;
             max-width: 100% !important;
             margin-left: auto !important;
             margin-right: auto !important;

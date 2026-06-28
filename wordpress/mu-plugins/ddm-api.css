@@ -70,7 +70,7 @@
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.08);
     overflow: hidden;
-    width: 100%;
+    width: fit-content;
     max-width: 100%;
     margin: 0 auto;
 }
@@ -245,7 +245,8 @@
     max-width: none !important;
     table-layout: auto !important;
     display: table !important;
-    margin: 0;
+    margin-left: auto;
+    margin-right: auto;
     border-collapse: collapse;
     border-spacing: 0;
     font-size: 0.92rem;
@@ -261,7 +262,8 @@
 .entry-content table.ddm-api-table,
 .wp-block-post-content table.ddm-api-table {
     display: table !important;
-    margin: 0;
+    margin-left: auto;
+    margin-right: auto;
     border-collapse: collapse;
     border-spacing: 0;
     font-size: 0.92rem;
