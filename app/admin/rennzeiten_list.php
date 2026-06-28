@@ -1,8 +1,7 @@
 <?php
-require_once __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/includes/rennzeiten_scoring.php';
-require_once __DIR__ . '/includes/rennergebnisse_data.php';
+require_once __DIR__ . '/../includes/admin_init.php';
+require_once __DIR__ . '/../includes/rennzeiten_scoring.php';
+require_once __DIR__ . '/../includes/rennergebnisse_data.php';
 
 $navCurrent = 'rennzeiten_list.php';
 
@@ -28,15 +27,14 @@ $ergebnisse = array_map(static function (array $row): array {
         'Ausfall' => $row['ausfall'] ? 1 : 0,
     ];
 }, $data['ergebnisse']);
-?>
-<?php
+
 $pageTitle = 'Rennergebnisse';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav-public.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <h1 class="ddm-page-title">Rennergebnisse</h1>
 

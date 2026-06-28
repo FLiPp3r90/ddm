@@ -39,13 +39,10 @@ ddm/
 ├── config.php              # Zentrale Konfiguration (DB, Mail, Umgebung) — NICHT im Webroot
 ├── config.example.php      # Vorlage für lokale Einrichtung
 ├── config.docker.php       # Konfiguration für Docker-Compose
-├── app/                    # Webroot (öffentlich + API)
-│   ├── index.php           # Öffentliche Startseite
-│   ├── gesamtwertung.php   # Saisonwertung
-│   ├── ewige_wertung.php   # Ewige Wertung
-│   ├── rennzeiten_list.php # Rennergebnisse (Jahr/Rennen wählbar)
-│   ├── admin/              # Geschütztes Backend
-│   ├── api/v1/             # JSON-API
+├── app/                    # Webroot
+│   ├── index.php           # Weiterleitung zum Admin-Login
+│   ├── admin/              # Geschütztes Backend (Login erforderlich)
+│   ├── api/v1/             # JSON-API (öffentlich, read-only)
 │   ├── includes/           # Shared Logic, Auth, Scoring, Theme
 │   └── sql/                # Schema-Migrationen
 ├── wordpress/mu-plugins/   # WordPress-Shortcodes + CSS
@@ -54,8 +51,8 @@ ddm/
 
 **Trennung öffentlich / admin**
 
-- Öffentlich: Wertungen und Ergebnisse ohne Login
-- Admin: Stammdaten, Ergebniserfassung, Saisonabschluss, Benutzerverwaltung
+- **Öffentlich:** JSON-API unter `/api/v1/` (read-only, für WordPress u. a.)
+- **Admin (Login):** Wertungen, Stammdaten, Ergebniserfassung, Saisonabschluss, Benutzerverwaltung
 
 ---
 
@@ -69,7 +66,7 @@ docker compose up -d
 
 | Dienst | URL | Beschreibung |
 |--------|-----|--------------|
-| DDM App | [http://localhost:8080](http://localhost:8080) | PHP-Frontend + API |
+| DDM App | [http://localhost:8080/admin/](http://localhost:8080/admin/) | Admin-Backend (Login) |
 | WordPress | [http://localhost:8081](http://localhost:8081) | CMS mit DDM-Shortcodes |
 | phpMyAdmin (mysql-ddm) | [http://localhost:8082](http://localhost:8082) | DB-Admin für `mysql-ddm` |
 | MySQL | `127.0.0.1:3306` | Datenbank |
@@ -148,12 +145,16 @@ Im Docker-Setup wird `config.docker.php` als `/var/www/config.php` gemountet.
 
 ## Admin-Backend
 
-**URL:** [http://localhost:8080/admin/](http://localhost:8080/admin/)
+**URL:** [http://localhost:8080/admin/](http://localhost:8080/admin/)  
+Root `/` leitet zum Login weiter.
 
 | Seite | Pfad |
 |-------|------|
 | Login | `/admin/login.php` |
 | Dashboard | `/admin/index.php` |
+| Gesamtwertung | `/admin/gesamtwertung.php?jahr={jahr}` |
+| Ewige Wertung | `/admin/ewige_wertung.php` |
+| Rennergebnisse | `/admin/rennzeiten_list.php?jahr={jahr}&rennen={id}` |
 | Fahrer | `/admin/personal_list.php` |
 | Vereine | `/admin/vereine_list.php` |
 | Rennorte | `/admin/rennorte_list.php` |
@@ -172,18 +173,7 @@ Weitere Funktionen:
 
 Schema: `app/sql/schema_admin_users.sql` (+ Migration `schema_admin_users_v2.sql` für E-Mail/Token)
 
----
-
-## Öffentliche Seiten
-
-| Seite | URL |
-|-------|-----|
-| Startseite | `/index.php` |
-| Gesamtwertung | `/gesamtwertung.php?jahr={jahr}` |
-| Ewige Wertung | `/ewige_wertung.php` |
-| Rennergebnisse | `/rennzeiten_list.php?jahr={jahr}&rennen={id}` |
-
-Jahr und Rennen sind per Dropdown wählbar (Standard: aktuelles Jahr).
+Jahr und Rennen in den Wertungsseiten sind per Dropdown wählbar (Standard: aktuelles Jahr).
 
 **Mobile:** Breite Tabellen scrollen horizontal; auf schmalen Displays werden weniger wichtige Spalten ausgeblendet; Platz- und Fahrer-Spalten bleiben beim Scrollen fixiert.
 
@@ -415,17 +405,22 @@ Beim Speichern:
 
 ```
 app/
-├── index.php, gesamtwertung.php, ewige_wertung.php, rennzeiten_list.php
-├── database.php                 # DB-Verbindung via config.php
-├── admin/                       # Backend (Auth erforderlich)
-├── api/v1/                      # JSON-API
+├── index.php                  # Weiterleitung → admin/login.php
+├── database.php
+├── admin/                     # Backend (Auth erforderlich)
+│   ├── index.php
+│   ├── gesamtwertung.php
+│   ├── ewige_wertung.php
+│   ├── rennzeiten_list.php
+│   └── …
+├── api/v1/                    # JSON-API (öffentlich)
 ├── includes/
 │   ├── bootstrap.php
 │   ├── app_config.php           # config.php laden
 │   ├── auth.php                 # Admin-Session, Login-Token
 │   ├── mail.php                 # E-Mail / Log-Transport
 │   ├── theme.css                # UI-Theme (Desktop + Mobile)
-│   ├── nav-public.php / nav-admin.php
+│   ├── nav-admin.php
 │   ├── rennzeiten_scoring.php
 │   ├── gesamtwertung_scoring.php
 │   ├── gesamtwertung_data.php

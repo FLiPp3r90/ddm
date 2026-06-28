@@ -1,7 +1,6 @@
 <?php
-require_once __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/includes/gesamtwertung_data.php';
+require_once __DIR__ . '/../includes/admin_init.php';
+require_once __DIR__ . '/../includes/gesamtwertung_data.php';
 
 $navCurrent = 'gesamtwertung.php';
 
@@ -33,15 +32,14 @@ foreach ($wertung['standings'] as $entry) {
         'daten' => $daten,
     ];
 }
-?>
-<?php
+
 $pageTitle = 'Gesamtwertung ' . (int)$jahr;
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav-public.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <h1 class="ddm-page-title">Gesamtwertung <?= (int)$jahr ?></h1>
 

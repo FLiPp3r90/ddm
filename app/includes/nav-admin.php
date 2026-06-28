@@ -18,9 +18,6 @@ $adminUser = currentAdminUsername();
                     🏠 Dashboard
                 </a>
             <?php endif; ?>
-            <a href="<?= htmlspecialchars($baseHref) ?>index.php" class="btn btn-sm btn-outline-light" title="Öffentliche Seite">
-                🌐 Website
-            </a>
             <?php if ($adminUser): ?>
                 <span class="text-white-50 small d-none d-md-inline"><?= htmlspecialchars($adminUser) ?></span>
                 <a href="change_password.php" class="btn btn-sm btn-outline-light">Passwort</a>

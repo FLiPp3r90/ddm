@@ -72,10 +72,6 @@ require __DIR__ . '/../includes/head.php';
                 </div>
                 <button type="submit" class="btn btn-primary w-100">Anmelden</button>
             </form>
-
-            <div class="mt-3 text-center">
-                <a href="../index.php">← Zur öffentlichen Website</a>
-            </div>
         </div>
     </div>
 </div>

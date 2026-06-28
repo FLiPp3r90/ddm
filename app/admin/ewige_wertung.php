@@ -1,7 +1,6 @@
 <?php
-require_once __DIR__ . '/includes/bootstrap.php';
-require_once __DIR__ . '/database.php';
-require_once __DIR__ . '/includes/ewige_wertung_data.php';
+require_once __DIR__ . '/../includes/admin_init.php';
+require_once __DIR__ . '/../includes/ewige_wertung_data.php';
 
 $navCurrent = 'ewige_wertung.php';
 
@@ -14,20 +13,19 @@ try {
     http_response_code(500);
     exit('Daten konnten nicht geladen werden.');
 }
-?>
-<?php
+
 $pageTitle = 'Ewige Wertung';
-require __DIR__ . '/includes/head.php';
+require __DIR__ . '/../includes/head.php';
 ?>
 </head>
 <body class="container mt-4 mb-5">
 
-<?php require __DIR__ . '/includes/nav-public.php'; ?>
+<?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <h1 class="ddm-page-title mb-2">Ewige Wertung</h1>
 <p class="text-muted mb-4">
-    Saison-Titel (🏆 🥈 🥉) zählen nur für Saisons, die im
-    <a href="admin/saison_admin.php">Admin-Bereich</a> als abgeschlossen markiert sind.
+    Saison-Titel (🏆 🥈 🥉) zählen nur für Saisons, die unter
+    <a href="saison_admin.php">Saisons abschließen</a> als abgeschlossen markiert sind.
 </p>
 
 <?php if ($rows === []): ?>
