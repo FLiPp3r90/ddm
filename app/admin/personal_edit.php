@@ -4,41 +4,95 @@ $navCurrent = 'personal_edit.php';
 
 function esc($val) { return htmlspecialchars($val ?? '', ENT_QUOTES, 'UTF-8'); }
 
-// Prüfen, ob gespeichert werden soll
+function personalExistsForTeam(mysqli $mysqli, string $vorname, string $nachname, int $vid, int $excludeId): bool
+{
+    $stmt = $mysqli->prepare('
+        SELECT ID FROM personal
+        WHERE Vorname = ? AND Nachname = ? AND VID = ?
+          AND ID <> ?
+        LIMIT 1
+    ');
+    if (!$stmt) {
+        return false;
+    }
+
+    $stmt->bind_param('ssii', $vorname, $nachname, $vid, $excludeId);
+    $stmt->execute();
+    $exists = (bool)$stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    return $exists;
+}
+
+$id = intval($_GET['id'] ?? 0);
+$fehlermeldung = null;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = intval($_POST['ID'] ?? 0);
     $Aktiv = isset($_POST['Aktiv']) ? 1 : 0;
-    $Vorname = $mysqli->real_escape_string($_POST['Vorname']);
-    $Nachname = $mysqli->real_escape_string($_POST['Nachname']);
-    $VID = intval($_POST['VID']);
+    $Vorname = trim((string)($_POST['Vorname'] ?? ''));
+    $Nachname = trim((string)($_POST['Nachname'] ?? ''));
+    $VID = intval($_POST['VID'] ?? 0);
 
-    if ($id > 0) {
-        // UPDATE
-        $sql = "UPDATE personal SET Aktiv=$Aktiv, Vorname='$Vorname', Nachname='$Nachname', VID=$VID WHERE ID=$id";
+    if ($Vorname === '' || $Nachname === '' || $VID <= 0) {
+        $fehlermeldung = 'Bitte Vorname, Nachname und Verein ausfüllen.';
+    } elseif (personalExistsForTeam($mysqli, $Vorname, $Nachname, $VID, $id)) {
+        $fehlermeldung = 'Ein Fahrer mit diesem Namen existiert bereits bei diesem Verein.';
+    } elseif ($id > 0) {
+        $stmt = $mysqli->prepare('UPDATE personal SET Aktiv = ?, Vorname = ?, Nachname = ?, VID = ? WHERE ID = ?');
+        if ($stmt) {
+            $stmt->bind_param('issii', $Aktiv, $Vorname, $Nachname, $VID, $id);
+            if ($stmt->execute()) {
+                header('Location: personal_list.php');
+                exit;
+            }
+            if ($mysqli->errno === 1062) {
+                $fehlermeldung = 'Ein Fahrer mit diesem Namen existiert bereits bei diesem Verein.';
+            } else {
+                $fehlermeldung = 'Fehler beim Speichern: ' . $stmt->error;
+            }
+            $stmt->close();
+        } else {
+            $fehlermeldung = 'Fehler beim Speichern: ' . $mysqli->error;
+        }
     } else {
-        // INSERT
-        $sql = "INSERT INTO personal (Aktiv, Vorname, Nachname, VID, AnzMeister, AnzVizeMeister, AnzDritter) VALUES ($Aktiv, '$Vorname', '$Nachname', $VID, 0, 0, 0)";
+        $stmt = $mysqli->prepare('INSERT INTO personal (Aktiv, Vorname, Nachname, VID) VALUES (?, ?, ?, ?)');
+        if ($stmt) {
+            $stmt->bind_param('issi', $Aktiv, $Vorname, $Nachname, $VID);
+            if ($stmt->execute()) {
+                header('Location: personal_list.php');
+                exit;
+            }
+            if ($mysqli->errno === 1062) {
+                $fehlermeldung = 'Ein Fahrer mit diesem Namen existiert bereits bei diesem Verein.';
+            } else {
+                $fehlermeldung = 'Fehler beim Speichern: ' . $stmt->error;
+            }
+            $stmt->close();
+        } else {
+            $fehlermeldung = 'Fehler beim Speichern: ' . $mysqli->error;
+        }
     }
-    if ($mysqli->query($sql)) {
-        header("Location: personal_list.php");
-        exit;
-    } else {
-        $fehlermeldung = "Fehler beim Speichern: " . $mysqli->error;
-    }
-}
 
-// Falls Bearbeiten: Daten laden
-$id = intval($_GET['id'] ?? 0);
-if ($id > 0) {
+    $p = [
+        'ID' => $id,
+        'Aktiv' => $Aktiv,
+        'Vorname' => $Vorname,
+        'Nachname' => $Nachname,
+        'VID' => $VID,
+    ];
+} elseif ($id > 0) {
     $res = $mysqli->query("SELECT * FROM personal WHERE ID=$id");
-    $p = $res->fetch_assoc();
+    $p = $res ? $res->fetch_assoc() : null;
+    if ($p === null) {
+        http_response_code(404);
+        exit('Fahrer nicht gefunden.');
+    }
 } else {
-    // Leere Werte fürs Formular
-    $p = ['ID'=>0,'Aktiv'=>1, 'Vorname'=>'', 'Nachname'=>'', 'VID'=>''];
+    $p = ['ID' => 0, 'Aktiv' => 1, 'Vorname' => '', 'Nachname' => '', 'VID' => ''];
 }
 
-// Vereine & Teams laden für Auswahlfelder
-$vereine = $mysqli->query("SELECT VereinID, Name FROM vereine ORDER BY Name")->fetch_all(MYSQLI_ASSOC);
+$vereine = $mysqli->query('SELECT VereinID, Name FROM vereine ORDER BY Name')->fetch_all(MYSQLI_ASSOC);
 
 $pageTitle = 'Fahrer ' . ($id > 0 ? 'bearbeiten' : 'anlegen');
 require __DIR__ . '/../includes/head.php';
@@ -47,8 +101,8 @@ require __DIR__ . '/../includes/head.php';
 <body class="container mt-4 mb-5">
 <?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
-  <h2 class="ddm-page-title">Fahrer <?= $id>0 ? 'bearbeiten' : 'anlegen' ?></h2>
-  <?php if(isset($fehlermeldung)): ?>
+  <h2 class="ddm-page-title">Fahrer <?= $id > 0 ? 'bearbeiten' : 'anlegen' ?></h2>
+  <?php if ($fehlermeldung !== null): ?>
     <div class="alert alert-danger"><?= esc($fehlermeldung) ?></div>
   <?php endif; ?>
 
@@ -70,8 +124,8 @@ require __DIR__ . '/../includes/head.php';
       <label class="form-label">Verein</label>
       <select class="form-select" name="VID" required>
         <option value="">Bitte wählen...</option>
-        <?php foreach($vereine as $v): ?>
-        <option value="<?= $v['VereinID'] ?>" <?= ($p['VID'] == $v['VereinID']) ? 'selected' : '' ?>>
+        <?php foreach ($vereine as $v): ?>
+        <option value="<?= (int)$v['VereinID'] ?>" <?= (int)$p['VID'] === (int)$v['VereinID'] ? 'selected' : '' ?>>
             <?= esc($v['Name']) ?>
         </option>
         <?php endforeach; ?>
