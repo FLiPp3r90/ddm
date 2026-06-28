@@ -31,7 +31,7 @@ function ddm_api_enqueue_assets(): void
 
     wp_add_inline_style('ddm-api', '
         .ddm-api-wrap .ddm-api-card {
-            width: fit-content !important;
+            width: 100% !important;
             max-width: 100% !important;
             margin-left: auto !important;
             margin-right: auto !important;
@@ -46,22 +46,19 @@ function ddm_api_enqueue_assets(): void
         .ddm-api-ewige-wertung .ddm-api-card {
             min-width: 0 !important;
         }
-        .ddm-api-renntermine .ddm-api-table-wrap,
-        .ddm-api-rennergebnisse .ddm-api-table-wrap {
-            min-width: min(100%, 36rem) !important;
+        .ddm-api-table-wrap {
+            overflow-x: auto !important;
             width: 100% !important;
-        }
-        .ddm-api-gesamtwertung .ddm-api-table-wrap {
-            min-width: min(100%, 44rem) !important;
-            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
         }
         .ddm-api-renntermine .ddm-api-wrap table.ddm-api-table,
         .ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table {
-            width: 100% !important;
+            width: max-content !important;
             min-width: min(100%, 36rem) !important;
         }
         .ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table {
-            width: 100% !important;
+            width: max-content !important;
             min-width: min(100%, 44rem) !important;
         }
         .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,

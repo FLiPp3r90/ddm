@@ -200,12 +200,21 @@ body {
     border: 1px solid #c7d9f5;
     border-radius: 14px;
     box-shadow: 0 8px 28px rgba(30, 58, 138, 0.08);
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
     margin-bottom: 1.5rem;
 }
 
 .ddm-table-wrap .table-responsive {
     margin-bottom: 0;
+    overflow-x: visible;
+}
+
+.ddm-table-wrap .table.ddm-table {
+    width: max-content;
+    min-width: 100%;
 }
 
 .table.ddm-table {

@@ -24,6 +24,7 @@
     text-align: left;
     width: 100%;
     max-width: 100%;
+    min-width: 0;
     display: flex;
     justify-content: center;
 }
@@ -47,6 +48,7 @@
 .wp-block-group .ddm-api-wrap {
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     margin-left: auto !important;
     margin-right: auto !important;
 }
@@ -68,7 +70,7 @@
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.08);
     overflow: hidden;
-    width: fit-content;
+    width: 100%;
     max-width: 100%;
     margin: 0 auto;
 }
@@ -156,20 +158,16 @@
 .ddm-api-rennergebnisse .ddm-api-table-wrap,
 .ddm-api-gesamtwertung .ddm-api-table-wrap {
     width: 100%;
-    min-width: min(100%, var(--ddm-api-table-min));
     max-width: 100%;
+    min-width: 0;
     box-sizing: border-box;
-}
-
-.ddm-api-gesamtwertung .ddm-api-table-wrap {
-    min-width: min(100%, var(--ddm-api-table-min-gesamt));
 }
 
 .ddm-api-renntermine .ddm-api-wrap table.ddm-api-table,
 .ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-renntermine table.ddm-api-table,
 .entry-content .ddm-api-rennergebnisse table.ddm-api-table {
-    width: 100% !important;
+    width: max-content !important;
     min-width: min(100%, var(--ddm-api-table-min)) !important;
     max-width: none !important;
     table-layout: auto !important;
@@ -177,7 +175,7 @@
 
 .ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-gesamtwertung table.ddm-api-table {
-    width: 100% !important;
+    width: max-content !important;
     min-width: min(100%, var(--ddm-api-table-min-gesamt)) !important;
     max-width: none !important;
     table-layout: auto !important;
@@ -221,8 +219,9 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     padding: 0 1rem 1rem;
-    width: fit-content;
+    width: 100%;
     max-width: 100%;
+    min-width: 0;
     margin: 0 auto;
 }
 
@@ -231,7 +230,7 @@
 }
 
 .ddm-api-ewige-wertung .ddm-api-table-wrap {
-    width: fit-content;
+    width: 100%;
     max-width: 100%;
     min-width: 0;
 }
@@ -347,8 +346,8 @@
     text-align: center;
 }
 
-/* Ewige Wertung – nur Pos-Spalte sticky beim horizontalen Scrollen */
-.ddm-api-table-ewig .ddm-sticky-col {
+/* Sticky erste Spalte beim horizontalen Scrollen */
+.ddm-api-table-wrap .ddm-sticky-col {
     position: sticky;
     left: 0;
     z-index: 2;
@@ -356,11 +355,12 @@
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
 }
 
-.ddm-api-table-ewig thead .ddm-sticky-col {
+.ddm-api-table-wrap thead .ddm-sticky-col {
     z-index: 3;
     background: #f8fafc;
 }
 
+/* Ewige Wertung – Ergänzungen */
 .ddm-api-table-ewig .ddm-sticky-col-2 {
     font-weight: 600;
 }
