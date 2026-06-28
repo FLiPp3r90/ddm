@@ -23,6 +23,8 @@ $adminUser = currentAdminUsername();
             </a>
             <?php if ($adminUser): ?>
                 <span class="text-white-50 small d-none d-md-inline"><?= htmlspecialchars($adminUser) ?></span>
+                <a href="change_password.php" class="btn btn-sm btn-outline-light">Passwort</a>
+                <a href="users_list.php" class="btn btn-sm btn-outline-light">Benutzer</a>
                 <a href="logout.php" class="btn btn-sm btn-outline-danger">Abmelden</a>
             <?php endif; ?>
         </div>

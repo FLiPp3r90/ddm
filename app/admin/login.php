@@ -4,14 +4,24 @@ require_once __DIR__ . '/../database.php';
 require_once __DIR__ . '/../includes/auth.php';
 
 if (isAdminLoggedIn()) {
-    header('Location: index.php');
+    header('Location: ' . (mustChangePassword() ? 'change_password.php' : 'index.php'));
     exit;
 }
 
 $error = '';
+$info = '';
 $redirect = (string)($_GET['redirect'] ?? 'index.php');
 if ($redirect === '' || str_contains($redirect, '://') || str_starts_with($redirect, '//')) {
     $redirect = 'index.php';
+}
+
+$token = trim((string)($_GET['token'] ?? ''));
+if ($token !== '') {
+    if (loginAdminWithToken($mysqli, $token)) {
+        header('Location: change_password.php');
+        exit;
+    }
+    $error = 'Der Login-Link ist ungültig oder abgelaufen.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -19,6 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = (string)($_POST['password'] ?? '');
 
     if (loginAdmin($mysqli, $username, $password)) {
+        if (mustChangePassword()) {
+            header('Location: change_password.php');
+            exit;
+        }
         header('Location: ' . $redirect);
         exit;
     }
@@ -41,6 +55,10 @@ require __DIR__ . '/../includes/head.php';
 
             <?php if ($error !== ''): ?>
                 <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
+            <?php endif; ?>
+
+            <?php if ($info !== ''): ?>
+                <div class="alert alert-info"><?= htmlspecialchars($info) ?></div>
             <?php endif; ?>
 
             <form method="post">

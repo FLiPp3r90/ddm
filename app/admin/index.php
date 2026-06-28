@@ -42,6 +42,20 @@ require __DIR__ . '/../includes/head.php';
         </div>
     </div>
 
+    <div class="col-md-6">
+        <div class="card card-section-verwaltung p-3 shadow-sm h-100">
+            <h4>🔐 System</h4>
+
+            <a href="users_list.php" class="btn btn-outline-secondary w-100 mb-2">
+                👥 Admin-Benutzer
+            </a>
+
+            <a href="change_password.php" class="btn btn-outline-secondary w-100">
+                🔑 Passwort ändern
+            </a>
+        </div>
+    </div>
+
     <div class="col-12">
         <div class="card p-3 shadow-sm">
             <h5>🌐 Öffentliche Website & API</h5>
