@@ -12,10 +12,10 @@ return [
 
     'db' => [
         'host' => '127.0.0.1',
-        'port' => 3306,
-        'user' => 'mysql_user',
-        'password' => 'mysql_password',
-        'database' => 'usr_web30_1',
+        'port' => 3307,
+        'user' => 'ddm',
+        'password' => 'ddm',
+        'database' => 'ddm',
         'charset' => 'utf8mb4',
     ],
 
