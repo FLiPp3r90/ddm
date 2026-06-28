@@ -94,13 +94,26 @@ function rennzeitenRankResults(array $entries): array
         return $a['gzeit'] <=> $b['gzeit'];
     });
 
-    $pos = 0;
-    foreach ($data as &$row) {
-        $pos++;
-        $row['pos'] = $pos;
-        $row['punkte'] = RENNZEITEN_POINTS[$pos - 1] ?? 0;
+    $count = count($data);
+    $i = 0;
+
+    while ($i < $count) {
+        $j = $i;
+        while ($j + 1 < $count && $data[$j + 1]['gzeit'] === $data[$i]['gzeit']) {
+            $j++;
+        }
+
+        $tieSize = $j - $i + 1;
+        $pos = $i + 1;
+        $punkte = RENNZEITEN_POINTS[$pos - 1] ?? 0;
+
+        for ($k = $i; $k <= $j; $k++) {
+            $data[$k]['pos'] = $pos;
+            $data[$k]['punkte'] = $punkte;
+        }
+
+        $i = $j + 1;
     }
-    unset($row);
 
     return $data;
 }
