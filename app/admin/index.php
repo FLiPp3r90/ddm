@@ -62,6 +62,7 @@ require __DIR__ . '/../includes/head.php';
             <p class="text-muted mb-2">Ergebnisse und Wertungen sind ohne Login erreichbar.</p>
             <div class="d-flex flex-wrap gap-2">
                 <a href="../index.php" class="btn btn-primary btn-sm">Website öffnen</a>
+                <a href="../api/v1/renntermine.php" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">API: Renntermine</a>
                 <a href="../api/v1/gesamtwertung.php?jahr=<?= (int)date('Y') ?>" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">API: Gesamtwertung</a>
                 <a href="../api/v1/ewige_wertung.php" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">API: Ewige Wertung</a>
                 <a href="../api/v1/rennergebnisse.php" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">API: Rennergebnisse</a>
