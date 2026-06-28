@@ -217,11 +217,16 @@ function renderFahrerRow(array $fahrerListe, array $row = []): string
    FAHRERLISTE
 ========================================================= */
 
-$fahrerListe = $mysqli->query('
+$stmtFahrer = $mysqli->prepare('
     SELECT ID, Vorname, Nachname, VID
     FROM personal
+    WHERE Aktiv = 1
+       OR ID IN (SELECT FahrerID FROM rennzeiten WHERE RennID = ?)
     ORDER BY Nachname, Vorname
-')->fetch_all(MYSQLI_ASSOC);
+');
+$stmtFahrer->bind_param('i', $rennenID);
+$stmtFahrer->execute();
+$fahrerListe = $stmtFahrer->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $vidByFahrer = [];
 foreach ($fahrerListe as $f) {
