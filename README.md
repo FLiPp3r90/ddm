@@ -308,6 +308,23 @@ define('DDM_API_URL', 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
 
 Vorlage im Repo: `wordpress/wp-config-ddm.example.php`
 
+**Variante A2 — Config-Datei (wenn wp-config nicht greift, z. B. Multisite)**
+
+Ordner anlegen und Datei kopieren:
+
+```
+wp-content/mu-plugins/ddm-config/config.php
+```
+
+Inhalt (eine Zeile reicht):
+
+```php
+<?php
+return 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1';
+```
+
+Vorlage: `wordpress/mu-plugins/ddm-config/config.example.php` — dieser Ordner wird von WordPress **nicht** als Plugin geladen.
+
 **Variante B — `putenv` in `wp-config.php`**
 
 ```php

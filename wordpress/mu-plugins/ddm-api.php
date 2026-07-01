@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.5
+ * Version: 0.3.6
  */
 
 if (!defined('ABSPATH')) {
@@ -191,9 +191,28 @@ function ddm_api_base_url(): string
         return rtrim(DDM_API_URL, '/');
     }
 
-    $url = getenv('DDM_API_URL');
-    if (is_string($url) && $url !== '') {
-        return rtrim($url, '/');
+    foreach (['DDM_API_URL'] as $key) {
+        $env = getenv($key);
+        if (is_string($env) && $env !== '') {
+            return rtrim($env, '/');
+        }
+        if (!empty($_ENV[$key]) && is_string($_ENV[$key])) {
+            return rtrim($_ENV[$key], '/');
+        }
+        if (!empty($_SERVER[$key]) && is_string($_SERVER[$key])) {
+            return rtrim($_SERVER[$key], '/');
+        }
+    }
+
+    $configPath = WPMU_PLUGIN_DIR . '/ddm-config/config.php';
+    if (is_readable($configPath)) {
+        $fromFile = include $configPath;
+        if (is_string($fromFile) && $fromFile !== '') {
+            return rtrim($fromFile, '/');
+        }
+        if (is_array($fromFile) && !empty($fromFile['api_url']) && is_string($fromFile['api_url'])) {
+            return rtrim($fromFile['api_url'], '/');
+        }
     }
 
     return 'http://ddm/api/v1';
