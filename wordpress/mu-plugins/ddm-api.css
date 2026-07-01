@@ -10,7 +10,6 @@
     --ddm-gold: #fbbf24;
     --ddm-silver: #cbd5e1;
     --ddm-bronze: #d97706;
-    --ddm-api-ewig-padding: clamp(0.75rem, 2vw, 1.5rem);
 }
 
 .ddm-api-wrap {
@@ -54,18 +53,6 @@
 .is-layout-constrained > .ddm-api-wrap,
 .entry-content .ddm-api-wrap {
     max-width: none !important;
-}
-
-/* Ewige Wertung: volle Viewport-Breite, Scroll nur in der Karte */
-.ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide,
-.entry-content .ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide,
-.is-layout-constrained .ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    margin-left: calc(50% - 50vw) !important;
-    margin-right: calc(50% - 50vw) !important;
-    padding-left: var(--ddm-api-ewig-padding) !important;
-    padding-right: var(--ddm-api-ewig-padding) !important;
 }
 
 .ddm-api-card {
@@ -182,16 +169,22 @@
     margin-right: 0 !important;
 }
 
-/* Ewige Wertung: volle Breite nutzen, Spalten verteilen */
+/* Ewige Wertung: in die Seitenbreite einpassen, kein Seiten-Overflow */
 .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-ewige-wertung table.ddm-api-table,
 .ddm-api-table-ewig {
     width: 100% !important;
-    min-width: 100% !important;
-    max-width: none !important;
-    table-layout: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
+}
+
+.ddm-api-table-ewig th,
+.ddm-api-table-ewig td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .ddm-api-card-header {
@@ -309,13 +302,16 @@
     max-width: none;
 }
 
-/* Titel-Badges: Breite nach Inhalt */
 .ddm-api-wrap table.ddm-api-table .ddm-col-titel,
 .ddm-api-wrap table.ddm-api-table th.ddm-col-titel,
 .ddm-api-wrap table.ddm-api-table td.ddm-col-titel {
     width: auto !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
     max-width: none;
+}
+
+.ddm-api-table-ewig .ddm-col-titel {
+    min-width: 0;
 }
 
 .ddm-api-table tbody tr:last-child td {
@@ -373,15 +369,11 @@
 .ddm-api-table tr.ddm-row-top3 .ddm-sticky-col,
 .ddm-api-table tr.ddm-row-top3 .ddm-sticky-col-2 { background: #fff7ed; }
 
-.ddm-api-table-ewig .ddm-col-titel {
-    white-space: normal;
-    min-width: 6rem;
-}
-
 .ddm-api-table-ewig .ddm-col-titel,
 .ddm-api-table-ewig th.ddm-col-titel,
 .ddm-api-table-ewig td.ddm-col-titel {
     white-space: normal !important;
+    min-width: 0;
 }
 
 .ddm-api-table-ewig .ddm-titel-col {
@@ -476,6 +468,12 @@
     border: 1px solid #f5c2c7;
     background: #f8d7da;
     border-radius: 8px;
+}
+
+@media (max-width: 1280px) {
+    .ddm-api-table-ewig .ddm-hide-wide {
+        display: none !important;
+    }
 }
 
 @media (max-width: 768px) {
