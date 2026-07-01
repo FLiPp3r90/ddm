@@ -10,11 +10,7 @@
     --ddm-gold: #fbbf24;
     --ddm-silver: #cbd5e1;
     --ddm-bronze: #d97706;
-    /* Mindestbreite Block + Tabelle (Ewige Wertung: auto) */
-    --ddm-api-block-min: 36rem;
-    --ddm-api-block-min-gesamt: 44rem;
-    --ddm-api-table-min: 36rem;
-    --ddm-api-table-min-gesamt: 44rem;
+    --ddm-api-content-max: min(100%, 72rem);
 }
 
 .ddm-api-wrap {
@@ -23,10 +19,8 @@
     box-sizing: border-box;
     text-align: left;
     width: 100%;
-    max-width: 100%;
+    max-width: var(--ddm-api-content-max);
     min-width: 0;
-    display: flex;
-    justify-content: center;
 }
 
 /* Block passt sich der Tabelle an, Gesamtlayout zentriert */
@@ -70,7 +64,7 @@
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.08);
     overflow: hidden;
-    width: fit-content;
+    width: 100%;
     max-width: 100%;
     margin: 0 auto;
 }
@@ -139,21 +133,6 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
-/* Ewige Wertung: Breite nur nach Inhalt */
-.ddm-api-ewige-wertung .ddm-api-card {
-    min-width: 0;
-}
-
-/* Alle anderen Blöcke: Mindestbreite */
-.ddm-api-renntermine .ddm-api-card,
-.ddm-api-rennergebnisse .ddm-api-card {
-    min-width: min(100%, var(--ddm-api-block-min));
-}
-
-.ddm-api-gesamtwertung .ddm-api-card {
-    min-width: min(100%, var(--ddm-api-block-min-gesamt));
-}
-
 .ddm-api-renntermine .ddm-api-table-wrap,
 .ddm-api-rennergebnisse .ddm-api-table-wrap,
 .ddm-api-gesamtwertung .ddm-api-table-wrap {
@@ -163,20 +142,22 @@
     box-sizing: border-box;
 }
 
+/* Standard-Tabellen: volle Kartenbreite */
 .ddm-api-renntermine .ddm-api-wrap table.ddm-api-table,
 .ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-renntermine table.ddm-api-table,
 .entry-content .ddm-api-rennergebnisse table.ddm-api-table {
-    width: max-content !important;
-    min-width: min(100%, var(--ddm-api-table-min)) !important;
+    width: 100% !important;
+    min-width: 100% !important;
     max-width: none !important;
     table-layout: auto !important;
 }
 
+/* Gesamtwertung: mindestens volle Breite, bei vielen Rennorten breiter + Scroll */
 .ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-gesamtwertung table.ddm-api-table {
-    width: max-content !important;
-    min-width: min(100%, var(--ddm-api-table-min-gesamt)) !important;
+    width: 100% !important;
+    min-width: max(100%, max-content) !important;
     max-width: none !important;
     table-layout: auto !important;
 }
@@ -249,7 +230,7 @@
     margin-right: auto;
     border-collapse: collapse;
     border-spacing: 0;
-    font-size: 0.92rem;
+    font-size: 1rem;
     background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
@@ -262,11 +243,11 @@
 .entry-content table.ddm-api-table,
 .wp-block-post-content table.ddm-api-table {
     display: table !important;
-    margin-left: auto;
-    margin-right: auto;
+    margin-left: 0;
+    margin-right: 0;
     border-collapse: collapse;
     border-spacing: 0;
-    font-size: 0.92rem;
+    font-size: 1rem;
     background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
@@ -278,7 +259,7 @@
 .entry-content .ddm-api-wrap table.ddm-api-table td {
     width: auto !important;
     max-width: none;
-    padding: 0.45rem 0.6rem !important;
+    padding: 0.55rem 0.75rem !important;
     border-bottom: 1px solid #eef2f7;
     text-align: left;
     vertical-align: middle;
@@ -292,7 +273,7 @@
     background: #f8fafc;
     color: var(--ddm-blue-dark);
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     border-bottom: 2px solid var(--ddm-blue-soft);
@@ -313,13 +294,13 @@
     word-break: normal;
 }
 
-/* Text-Spalten: schmal nach Inhalt, lange Namen umbrechen */
+/* Text-Spalten: restliche Breite nutzen */
 .ddm-api-wrap table.ddm-api-table .ddm-col-text,
 .ddm-api-wrap table.ddm-api-table th.ddm-col-text,
 .ddm-api-wrap table.ddm-api-table td.ddm-col-text {
     width: auto !important;
     white-space: normal !important;
-    max-width: 12rem;
+    max-width: none;
 }
 
 /* Titel-Badges: Breite nach Inhalt */
