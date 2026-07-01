@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.8
+ * Version: 0.3.9
  */
 
 if (!defined('ABSPATH')) {
@@ -75,9 +75,13 @@ function ddm_api_enqueue_assets(): void
             margin-left: 0 !important;
             margin-right: 0 !important;
         }
-        .ddm-api-ewige-wertung .ddm-api-card,
-        .ddm-api-gesamtwertung .ddm-api-card {
-            overflow: visible !important;
+        .ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
         }
     ');
 }
@@ -136,7 +140,7 @@ function ddm_api_enqueue_filter_script(): void
         if (is_admin()) {
             return;
         }
-        echo '<script>(function(){document.querySelectorAll(".ddm-api-filter select[data-ddm-param]").forEach(function(sel){sel.addEventListener("change",function(){var url=new URL(window.location.href);url.searchParams.set(this.dataset.ddmParam,this.value);if(this.dataset.ddmClearRennen==="1"){url.searchParams.delete("ddm_rg_rennen");}window.location.href=url.toString();});});})();</script>';
+        echo '<script>(function(){document.querySelectorAll(".ddm-api-filter select[data-ddm-param]").forEach(function(sel){sel.addEventListener("change",function(){var url=new URL(window.location.href);url.searchParams.set(this.dataset.ddmParam,this.value);if(this.dataset.ddmClearRennen==="1"){url.searchParams.delete("ddm_rg_rennen");}window.location.href=url.toString();});});document.querySelectorAll(".ddm-api-table-wrap").forEach(function(w){w.scrollLeft=0;});})();</script>';
     }, 20);
 }
 
@@ -294,9 +298,14 @@ function ddm_api_table_start(array $headers, string $caption = '', string $table
     return $html;
 }
 
-function ddm_api_table_end(): string
+function ddm_api_table_end(bool $scrollHint = false): string
 {
-    return '</tbody></table></div>';
+    $html = '</tbody></table>';
+    if ($scrollHint) {
+        $html .= '<p class="ddm-api-scroll-hint">← Tabelle horizontal scrollen →</p>';
+    }
+
+    return $html . '</div>';
 }
 
 function ddm_api_status_badge(string $status): string
@@ -425,7 +434,7 @@ function ddm_api_render_gesamtwertung(array $data): string
         $html .= '</tr>';
     }
 
-    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+    $html .= ddm_api_table_end(true) . ddm_api_card_end() . '</div>';
 
     return $html;
 }
@@ -490,7 +499,7 @@ function ddm_api_render_ewige_wertung(array $data): string
         $html .= '</tr>';
     }
 
-    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+    $html .= ddm_api_table_end(true) . ddm_api_card_end() . '</div>';
 
     return $html;
 }

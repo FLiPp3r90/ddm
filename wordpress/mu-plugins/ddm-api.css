@@ -33,7 +33,6 @@
     padding-left: var(--ddm-api-full-padding);
     padding-right: var(--ddm-api-full-padding);
     box-sizing: border-box;
-    overflow-x: clip;
 }
 
 .entry-content .ddm-api-wrap.ddm-api-wide,
@@ -54,6 +53,18 @@
     box-sizing: border-box !important;
 }
 
+/* Ewige Wertung: kein 100vw-Breakout (schneidet sonst linke Spalten ab) */
+.ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide,
+.entry-content .ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide,
+.is-layout-constrained .ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
 .ddm-api-card {
     background: #fff;
     border: 1px solid var(--ddm-blue-soft);
@@ -63,12 +74,6 @@
     width: 100%;
     max-width: 100%;
     margin: 0 auto;
-}
-
-/* Breite Tabellen: Scroll im Wrapper, nicht abschneiden */
-.ddm-api-ewige-wertung .ddm-api-card,
-.ddm-api-gesamtwertung .ddm-api-card {
-    overflow: visible;
 }
 
 .ddm-api-filters {
@@ -220,6 +225,7 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
 }
 
 /* Ewige Wertung: linksbündig im Scroll-Container */
@@ -370,6 +376,31 @@
 .ddm-api-table-ewig tr.ddm-row-top2 .ddm-sticky-col-2 { background: #f8fafc; }
 .ddm-api-table-ewig tr.ddm-row-top3 .ddm-sticky-col,
 .ddm-api-table-ewig tr.ddm-row-top3 .ddm-sticky-col-2 { background: #fff7ed; }
+
+.ddm-api-table-ewig .ddm-col-titel {
+    white-space: normal;
+    min-width: 8rem;
+}
+
+.ddm-api-table-ewig .ddm-titel-col {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+}
+
+.ddm-api-scroll-hint {
+    margin: 0;
+    padding: 0 1rem 0.75rem;
+    font-size: 0.8125rem;
+    color: #64748b;
+    text-align: center;
+}
+
+@media (min-width: 769px) {
+    .ddm-api-scroll-hint {
+        display: none;
+    }
+}
 
 .ddm-api-table-ewig .ddm-col-group-stats {
     border-left: 2px solid var(--ddm-blue-soft);
