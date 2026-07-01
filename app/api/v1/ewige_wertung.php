@@ -9,7 +9,6 @@ try {
     $standings = ewigeWertungLoad($mysqli);
     apiJsonResponse([
         'standings' => $standings,
-        'hinweis' => 'Saison-Titel (meistertitel, vizetitel, dritte_titel) zählen nur für abgeschlossene Saisons.',
     ]);
 } catch (RuntimeException $e) {
     if (isDevEnv()) {

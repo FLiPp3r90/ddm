@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.4.1
+ * Version: 0.4.2
  */
 
 if (!defined('ABSPATH')) {
@@ -68,12 +68,25 @@ function ddm_api_enqueue_assets(): void
             margin-left: 0 !important;
             margin-right: 0 !important;
         }
-        .ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table,
-        .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table {
+        .ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table {
             width: max-content !important;
             min-width: 100% !important;
             margin-left: 0 !important;
             margin-right: 0 !important;
+        }
+        .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
+        .ddm-api-ewige-wertung table.ddm-api-table {
+            width: 100% !important;
+            min-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        .ddm-api-wrap.ddm-api-ewige-wertung.ddm-api-wide {
+            width: 100vw !important;
+            max-width: 100vw !important;
+            margin-left: calc(50% - 50vw) !important;
+            margin-right: calc(50% - 50vw) !important;
+            box-sizing: border-box !important;
         }
     ');
 }
@@ -437,10 +450,6 @@ function ddm_api_render_ewige_wertung(array $data): string
 
     $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-ewige-wertung">';
     $html .= ddm_api_card_start('Ewige Wertung');
-
-    if (!empty($data['hinweis'])) {
-        $html .= '<p class="ddm-api-lead">' . esc_html((string)$data['hinweis']) . '</p>';
-    }
 
     $standings = $data['standings'] ?? [];
     if ($standings === []) {
