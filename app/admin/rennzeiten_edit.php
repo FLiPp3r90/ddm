@@ -32,17 +32,21 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-function csrfToken(): string
-{
-    return $_SESSION['csrf_token'];
+if (!function_exists('csrfToken')) {
+    function csrfToken(): string
+    {
+        return $_SESSION['csrf_token'];
+    }
 }
 
-function verifyCsrf(): void
-{
-    $token = $_POST['csrf_token'] ?? '';
-    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
-        http_response_code(403);
-        die('Ungültiges Sicherheitstoken. Bitte Seite neu laden.');
+if (!function_exists('verifyCsrf')) {
+    function verifyCsrf(): void
+    {
+        $token = $_POST['csrf_token'] ?? '';
+        if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+            http_response_code(403);
+            die('Ungültiges Sicherheitstoken. Bitte Seite neu laden.');
+        }
     }
 }
 
@@ -129,6 +133,7 @@ if (isset($_POST['delete_id'])) {
         ');
         $stmtDel->bind_param('ii', $rennenID, $deleteId);
         $stmtDel->execute();
+        rennzeitenRecalculateStoredRace($mysqli, $rennenID);
     }
 
     redirectSelf($rennenID);
@@ -303,8 +308,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     if ($saveErrors === []) {
         $data = rennzeitenRankResults($data);
 
-        $mysqli->begin_transaction();
-
         try {
             $jahrStmt = $mysqli->prepare('SELECT YEAR(RennDatum) AS Jahr FROM rennen WHERE RennID = ?');
             $jahrStmt->bind_param('i', $rennenID);
@@ -315,46 +318,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
                 throw new RuntimeException('Jahr konnte nicht aus rennen.RennDatum gelesen werden.');
             }
 
-            $stmtIns = $mysqli->prepare('
-                INSERT INTO rennzeiten
-                (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte, YY, Ausfall)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    Zeit     = VALUES(Zeit),
-                    GZeit    = VALUES(GZeit),
-                    Reifen   = VALUES(Reifen),
-                    Pos      = VALUES(Pos),
-                    Punkte   = VALUES(Punkte),
-                    VereinID = IF(COALESCE(VereinID, 0) <= 0, VALUES(VereinID), VereinID),
-                    YY       = VALUES(YY),
-                    Ausfall  = VALUES(Ausfall)
-            ');
-
-            foreach ($data as $r) {
-                $ausfall = !empty($r['ausfall']) ? 1 : 0;
-                $stmtIns->bind_param(
-                    'iiiiiiiiii',
-                    $rennenID,
-                    $r['fid'],
-                    $r['vid'],
-                    $r['zeit'],
-                    $r['gzeit'],
-                    $r['reifen'],
-                    $r['pos'],
-                    $r['punkte'],
-                    $saveJahr,
-                    $ausfall
-                );
-
-                if (!$stmtIns->execute()) {
-                    throw new RuntimeException('Speichern fehlgeschlagen: ' . $stmtIns->error);
-                }
-            }
-
-            $mysqli->commit();
+            rennzeitenSaveResults($mysqli, $rennenID, $saveJahr, $data);
             redirectSelf($rennenID);
         } catch (Throwable $e) {
-            $mysqli->rollback();
             $saveErrors[] = $e->getMessage();
         }
     }
@@ -542,6 +508,19 @@ function addFahrer() {
 document.addEventListener('DOMContentLoaded', () => {
     initAllRows();
     updateFahrerOptions();
+
+    const saveForm = document.querySelector('form input[name="save"]')?.closest('form');
+    if (saveForm) {
+        saveForm.addEventListener('submit', () => {
+            document.querySelectorAll('.fahrer-row').forEach((row) => {
+                const zeitInput = row.querySelector('.zeit-input');
+                if (zeitInput && !zeitInput.readOnly) {
+                    normalizeZeitInput(zeitInput);
+                }
+                updateDnfRow(row);
+            });
+        });
+    }
 });
 </script>
 
@@ -599,7 +578,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endif; ?>
 
 <?php if ($ergebnisseBearbeitbar): ?>
-<form method="POST" class="mb-4"<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>>
+<form method="POST" class="mb-4" novalidate<?= $formAction !== '' ? ' action="' . htmlspecialchars($formAction) . '"' : '' ?>>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrfToken()) ?>">
     <input type="hidden" name="rennen" value="<?= $rennenID ?>">
     <input type="hidden" name="save" value="1">

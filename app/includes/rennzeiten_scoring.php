@@ -117,3 +117,96 @@ function rennzeitenRankResults(array $entries): array
 
     return $data;
 }
+
+/**
+ * Gespeicherte Ergebnisse eines Rennens neu einlesen, Platzierung/Punkte berechnen und speichern.
+ */
+function rennzeitenRecalculateStoredRace(mysqli $mysqli, int $rennenID): void
+{
+    $jahrStmt = $mysqli->prepare('SELECT YEAR(RennDatum) AS Jahr FROM rennen WHERE RennID = ?');
+    $jahrStmt->bind_param('i', $rennenID);
+    $jahrStmt->execute();
+    $jahr = (int)($jahrStmt->get_result()->fetch_assoc()['Jahr'] ?? 0);
+    if ($jahr <= 0) {
+        throw new RuntimeException('Jahr konnte nicht aus rennen.RennDatum gelesen werden.');
+    }
+
+    $res = $mysqli->prepare('
+        SELECT FahrerID, VereinID, Zeit, Reifen, Ausfall
+        FROM rennzeiten
+        WHERE RennID = ?
+    ');
+    $res->bind_param('i', $rennenID);
+    $res->execute();
+    $rows = $res->get_result()->fetch_all(MYSQLI_ASSOC);
+
+    if ($rows === []) {
+        return;
+    }
+
+    $entries = [];
+    foreach ($rows as $row) {
+        $entries[] = [
+            'fid' => (int)$row['FahrerID'],
+            'vid' => (int)$row['VereinID'],
+            'zeit' => (int)$row['Zeit'],
+            'reifen' => (int)$row['Reifen'],
+            'ausfall' => (int)($row['Ausfall'] ?? 0) === 1,
+        ];
+    }
+
+    rennzeitenSaveResults($mysqli, $rennenID, $jahr, rennzeitenRankResults($entries));
+}
+
+/**
+ * @param list<array{fid:int, vid:int, zeit:int, reifen:int, gzeit:int, ausfall:bool, pos:int, punkte:int}> $ranked
+ */
+function rennzeitenSaveResults(mysqli $mysqli, int $rennenID, int $jahr, array $ranked): void
+{
+    $mysqli->begin_transaction();
+
+    try {
+        $del = $mysqli->prepare('DELETE FROM rennzeiten WHERE RennID = ?');
+        $del->bind_param('i', $rennenID);
+        if (!$del->execute()) {
+            throw new RuntimeException('Alte Ergebnisse konnten nicht gelöscht werden: ' . $del->error);
+        }
+
+        if ($ranked === []) {
+            $mysqli->commit();
+            return;
+        }
+
+        $ins = $mysqli->prepare('
+            INSERT INTO rennzeiten
+            (RennID, FahrerID, VereinID, Zeit, GZeit, Reifen, Pos, Punkte, YY, Ausfall)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ');
+
+        foreach ($ranked as $r) {
+            $ausfall = !empty($r['ausfall']) ? 1 : 0;
+            $ins->bind_param(
+                'iiiiiiiiii',
+                $rennenID,
+                $r['fid'],
+                $r['vid'],
+                $r['zeit'],
+                $r['gzeit'],
+                $r['reifen'],
+                $r['pos'],
+                $r['punkte'],
+                $jahr,
+                $ausfall
+            );
+
+            if (!$ins->execute()) {
+                throw new RuntimeException('Speichern fehlgeschlagen: ' . $ins->error);
+            }
+        }
+
+        $mysqli->commit();
+    } catch (Throwable $e) {
+        $mysqli->rollback();
+        throw $e;
+    }
+}
