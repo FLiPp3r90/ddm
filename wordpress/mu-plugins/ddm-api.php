@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.6
+ * Version: 0.3.7
  */
 
 if (!defined('ABSPATH')) {
@@ -61,7 +61,13 @@ function ddm_api_enqueue_assets(): void
         .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
         .ddm-api-ewige-wertung table.ddm-api-table {
             width: max-content !important;
-            min-width: 0 !important;
+            min-width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        .ddm-api-ewige-wertung .ddm-api-card,
+        .ddm-api-gesamtwertung .ddm-api-card {
+            overflow: visible !important;
         }
     ');
 }
@@ -434,7 +440,7 @@ function ddm_api_render_ewige_wertung(array $data): string
 
     $html .= ddm_api_table_start([
         ['label' => 'Pos', 'class' => 'center ddm-sticky-col ddm-col-compact'],
-        ['label' => 'Fahrer', 'class' => 'ddm-col-text'],
+        ['label' => 'Fahrer', 'class' => 'ddm-col-text ddm-sticky-col-2'],
         ['label' => 'Team', 'class' => 'ddm-col-text ddm-hide-mobile'],
         ['label' => 'Saisons', 'class' => 'num ddm-col-compact ddm-hide-mobile'],
         ['label' => 'Erste', 'class' => 'center ddm-col-compact ddm-hide-mobile'],
@@ -459,7 +465,7 @@ function ddm_api_render_ewige_wertung(array $data): string
 
         $html .= '<tr' . $rowClass . '>';
         $html .= '<td class="center ddm-sticky-col ddm-col-compact">' . ddm_api_pos_html($rang) . '</td>';
-        $html .= '<td class="ddm-col-text">' . esc_html((string)($row['name'] ?? '')) . '</td>';
+        $html .= '<td class="ddm-col-text ddm-sticky-col-2">' . esc_html((string)($row['name'] ?? '')) . '</td>';
         $html .= '<td class="ddm-col-text ddm-hide-mobile">' . esc_html((string)($row['team'] ?? '–')) . '</td>';
         $html .= '<td class="num ddm-col-compact ddm-hide-mobile">' . esc_html((string)(int)($row['saisons'] ?? 0)) . '</td>';
         $html .= '<td class="center ddm-col-compact ddm-hide-mobile">' . esc_html((string)(int)($row['erste_saison'] ?? 0)) . '</td>';

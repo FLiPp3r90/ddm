@@ -33,6 +33,7 @@
     padding-left: var(--ddm-api-full-padding);
     padding-right: var(--ddm-api-full-padding);
     box-sizing: border-box;
+    overflow-x: clip;
 }
 
 .entry-content .ddm-api-wrap.ddm-api-wide,
@@ -62,6 +63,12 @@
     width: 100%;
     max-width: 100%;
     margin: 0 auto;
+}
+
+/* Breite Tabellen: Scroll im Wrapper, nicht abschneiden */
+.ddm-api-ewige-wertung .ddm-api-card,
+.ddm-api-gesamtwertung .ddm-api-card {
+    overflow: visible;
 }
 
 .ddm-api-filters {
@@ -205,30 +212,28 @@
     padding-top: 0.75rem;
 }
 
-.ddm-api-ewige-wertung .ddm-api-table-wrap {
+.ddm-api-ewige-wertung .ddm-api-table-wrap,
+.ddm-api-gesamtwertung .ddm-api-table-wrap {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
 }
 
-/* WordPress-Themes: Ewige Wertung bleibt inhaltsbreit */
+/* Ewige Wertung: linksbündig im Scroll-Container */
 .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
 .ddm-api-ewige-wertung .entry-content table.ddm-api-table,
 .entry-content .ddm-api-ewige-wertung table.ddm-api-table,
 .wp-block-post-content .ddm-api-ewige-wertung table.ddm-api-table {
     width: max-content !important;
-    min-width: 0 !important;
+    min-width: 100% !important;
     max-width: none !important;
     table-layout: auto !important;
     display: table !important;
-    margin-left: auto;
-    margin-right: auto;
-    border-collapse: collapse;
-    border-spacing: 0;
-    font-size: 1rem;
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
 }
 
 /* Basis-Tabellenstil (alle Typen) */
@@ -338,10 +343,33 @@
     background: #f8fafc;
 }
 
-/* Ewige Wertung – Ergänzungen */
-.ddm-api-table-ewig .ddm-sticky-col-2 {
-    font-weight: 600;
+/* Ewige Wertung – Sticky Pos + Fahrer beim Scrollen */
+.ddm-api-table-ewig .ddm-sticky-col {
+    min-width: 3.25rem;
 }
+
+.ddm-api-table-ewig .ddm-sticky-col-2 {
+    position: sticky;
+    left: 3.25rem;
+    z-index: 2;
+    min-width: 9rem;
+    max-width: 14rem;
+    font-weight: 600;
+    background: inherit;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+}
+
+.ddm-api-table-ewig thead .ddm-sticky-col-2 {
+    z-index: 3;
+    background: #f8fafc;
+}
+
+.ddm-api-table-ewig tr.ddm-row-top1 .ddm-sticky-col,
+.ddm-api-table-ewig tr.ddm-row-top1 .ddm-sticky-col-2 { background: #fffbeb; }
+.ddm-api-table-ewig tr.ddm-row-top2 .ddm-sticky-col,
+.ddm-api-table-ewig tr.ddm-row-top2 .ddm-sticky-col-2 { background: #f8fafc; }
+.ddm-api-table-ewig tr.ddm-row-top3 .ddm-sticky-col,
+.ddm-api-table-ewig tr.ddm-row-top3 .ddm-sticky-col-2 { background: #fff7ed; }
 
 .ddm-api-table-ewig .ddm-col-group-stats {
     border-left: 2px solid var(--ddm-blue-soft);
