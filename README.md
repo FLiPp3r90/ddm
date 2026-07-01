@@ -218,6 +218,8 @@ Styles: `wordpress/mu-plugins/ddm-api.css`
 
 Im Docker-Compose wird WordPress mit `DDM_API_URL=http://ddm/api/v1` konfiguriert.
 
+**Produktion (Lehndorf Dumper Club):** `https://www.lehndorf-dumperclub.de/ddm-tool/api/v1/` — siehe `wordpress/wp-config-ddm.example.php`.
+
 **Shortcodes:**
 
 | Shortcode | Beschreibung |
@@ -239,9 +241,9 @@ WordPress ruft die DDM-Daten **serverseitig** ab (`wp_remote_get`). Der Browser 
 #### Übersicht
 
 ```
-WordPress (z. B. www.deine-domain.de)
+WordPress (z. B. www.lehndorf-dumperclub.de)
     └── Shortcodes → wp_remote_get → DDM-API (öffentlich erreichbar)
-                                          └── https://rennen.deine-domain.de/api/v1/…
+                                          └── https://www.lehndorf-dumperclub.de/ddm-tool/api/v1/…
 ```
 
 DDM-App und WordPress können auf **demselben Server** oder **getrennt** (Subdomain, anderer Hoster) laufen. Voraussetzung: WordPress-Server muss die API-URL per HTTP(S) erreichen können.
@@ -294,23 +296,31 @@ MU-Plugins werden automatisch geladen — **keine Aktivierung** im WordPress-Bac
 
 #### Schritt 3 — API-URL für WordPress konfigurieren
 
-Das Plugin liest die Basis-URL der API aus der Umgebungsvariable `DDM_API_URL` (ohne trailing slash, mit `/api/v1` am Ende).
+Das Plugin liest die Basis-URL der API aus der Konstante `DDM_API_URL` in `wp-config.php` (empfohlen) oder der Umgebungsvariable gleichen Namens (ohne trailing slash, mit `/api/v1` am Ende).
 
 **Variante A — `wp-config.php` (empfohlen, funktioniert fast überall)**
 
 Vor der Zeile `/* That's all, stop editing! */` einfügen:
 
 ```php
-putenv('DDM_API_URL=https://rennen.deine-domain.de/api/v1');
+define('DDM_API_URL', 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
 ```
 
-**Variante B — Apache `.htaccess` im WordPress-Webroot**
+Vorlage im Repo: `wordpress/wp-config-ddm.example.php`
+
+**Variante B — `putenv` in `wp-config.php`**
+
+```php
+putenv('DDM_API_URL=https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
+```
+
+**Variante C — Apache `.htaccess` im WordPress-Webroot**
 
 ```apache
-SetEnv DDM_API_URL https://rennen.deine-domain.de/api/v1
+SetEnv DDM_API_URL https://www.lehndorf-dumperclub.de/ddm-tool/api/v1
 ```
 
-**Variante C — Umgebungsvariable beim Hoster**
+**Variante D — Umgebungsvariable beim Hoster**
 
 Manche Panel (Plesk, cPanel, Managed WordPress) erlauben Custom Environment Variables — dort `DDM_API_URL` setzen.
 
@@ -345,6 +355,7 @@ Die Fehlermeldung im Frontend zeigt bei API-Problemen die aufgerufene URL an (kl
 
 | Variante | DDM-App | WordPress | `DDM_API_URL` |
 |----------|---------|-----------|---------------|
+| **Lehndorf (Prod)** | `www.lehndorf-dumperclub.de/ddm-tool/` → `app/` | gleiche Domain | `https://www.lehndorf-dumperclub.de/ddm-tool/api/v1` |
 | Subdomain | `rennen.domain.de` → `app/` | `www.domain.de` | `https://rennen.domain.de/api/v1` |
 | Unterverzeichnis | `domain.de/rennen/` → `app/` | `domain.de` | `https://domain.de/rennen/api/v1` |
 | Gleicher Server, zwei vHosts | eigenes vHost | eigenes vHost | öffentliche URL der DDM-App |

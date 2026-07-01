@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.3
+ * Version: 0.3.5
  */
 
 if (!defined('ABSPATH')) {
@@ -30,6 +30,13 @@ function ddm_api_enqueue_assets(): void
     );
 
     wp_add_inline_style('ddm-api', '
+        .ddm-api-wrap.ddm-api-wide {
+            width: 100vw !important;
+            max-width: 100vw !important;
+            margin-left: calc(50% - 50vw) !important;
+            margin-right: calc(50% - 50vw) !important;
+            box-sizing: border-box !important;
+        }
         .ddm-api-wrap .ddm-api-card {
             width: 100% !important;
             max-width: 100% !important;
@@ -180,6 +187,10 @@ function ddm_api_filters_html(string $html): string
 
 function ddm_api_base_url(): string
 {
+    if (defined('DDM_API_URL') && is_string(DDM_API_URL) && DDM_API_URL !== '') {
+        return rtrim(DDM_API_URL, '/');
+    }
+
     $url = getenv('DDM_API_URL');
     if (is_string($url) && $url !== '') {
         return rtrim($url, '/');

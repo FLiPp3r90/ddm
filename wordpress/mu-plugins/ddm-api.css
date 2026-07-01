@@ -10,7 +10,7 @@
     --ddm-gold: #fbbf24;
     --ddm-silver: #cbd5e1;
     --ddm-bronze: #d97706;
-    --ddm-api-content-max: min(100%, 72rem);
+    --ddm-api-full-padding: clamp(1rem, 3vw, 2.5rem);
 }
 
 .ddm-api-wrap {
@@ -19,43 +19,38 @@
     box-sizing: border-box;
     text-align: left;
     width: 100%;
-    max-width: var(--ddm-api-content-max);
+    max-width: 100%;
     min-width: 0;
 }
 
-/* Block passt sich der Tabelle an, Gesamtlayout zentriert */
+/* Volle Seitenbreite – bricht aus schmalen Theme-Containern aus (alignfull-Technik) */
 .ddm-api-wide {
     clear: both;
-    width: 100%;
-    max-width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: clamp(0.75rem, 2vw, 1.5rem);
-    padding-right: clamp(0.75rem, 2vw, 1.5rem);
+    width: 100vw;
+    max-width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    padding-left: var(--ddm-api-full-padding);
+    padding-right: var(--ddm-api-full-padding);
+    box-sizing: border-box;
 }
 
-.entry-content .ddm-api-wrap,
-.wp-block-post-content .ddm-api-wrap,
-.post-content .ddm-api-wrap,
-.page-content .ddm-api-wrap,
-.is-layout-constrained .ddm-api-wrap,
-.wp-block-group .ddm-api-wrap {
-    width: 100% !important;
-    max-width: 100% !important;
+.entry-content .ddm-api-wrap.ddm-api-wide,
+.wp-block-post-content .ddm-api-wrap.ddm-api-wide,
+.post-content .ddm-api-wrap.ddm-api-wide,
+.page-content .ddm-api-wrap.ddm-api-wide,
+.is-layout-constrained .ddm-api-wrap.ddm-api-wide,
+.is-layout-constrained > .ddm-api-wrap.ddm-api-wide,
+.wp-block-group .ddm-api-wrap.ddm-api-wide,
+.alignfull .ddm-api-wrap.ddm-api-wide {
+    width: 100vw !important;
+    max-width: 100vw !important;
     min-width: 0 !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-}
-
-.entry-content .ddm-api-wide,
-.wp-block-post-content .ddm-api-wide,
-.is-layout-constrained .ddm-api-wide {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: clamp(0.75rem, 2vw, 1.5rem);
-    padding-right: clamp(0.75rem, 2vw, 1.5rem);
+    margin-left: calc(50% - 50vw) !important;
+    margin-right: calc(50% - 50vw) !important;
+    padding-left: var(--ddm-api-full-padding) !important;
+    padding-right: var(--ddm-api-full-padding) !important;
+    box-sizing: border-box !important;
 }
 
 .ddm-api-card {
@@ -423,9 +418,11 @@
 }
 
 @media (max-width: 768px) {
-    .ddm-api-wide {
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
+    .ddm-api-wide,
+    .entry-content .ddm-api-wrap.ddm-api-wide,
+    .is-layout-constrained .ddm-api-wrap.ddm-api-wide {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
     }
 
     .ddm-api-table th,
