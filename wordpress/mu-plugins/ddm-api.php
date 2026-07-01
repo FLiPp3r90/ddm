@@ -2,11 +2,21 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.7
+ * Version: 0.3.8
  */
 
 if (!defined('ABSPATH')) {
     exit;
+}
+
+/** Produktion Lehndorf — wird genutzt, wenn wp-config/Env nicht greifen. Docker: DDM_API_URL=http://ddm/api/v1 setzen. */
+if (!defined('DDM_API_URL')) {
+    define('DDM_API_URL', 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
+}
+
+function ddm_api_default_base_url(): string
+{
+    return 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1';
 }
 
 function ddm_api_enqueue_assets(): void
@@ -221,7 +231,7 @@ function ddm_api_base_url(): string
         }
     }
 
-    return 'http://ddm/api/v1';
+    return ddm_api_default_base_url();
 }
 
 function ddm_api_fetch(string $endpoint): array
