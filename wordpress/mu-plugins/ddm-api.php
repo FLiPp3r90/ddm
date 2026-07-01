@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.4.0
+ * Version: 0.4.1
  */
 
 if (!defined('ABSPATH')) {

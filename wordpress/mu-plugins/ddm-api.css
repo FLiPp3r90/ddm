@@ -87,7 +87,7 @@
 
 .ddm-api-filter label {
     display: block;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--ddm-blue-dark);
     margin-bottom: 0.35rem;
@@ -99,7 +99,7 @@
     width: 100%;
     max-width: 100%;
     padding: 0.5rem 2rem 0.5rem 0.75rem;
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
     line-height: 1.4;
     color: #1e293b;
     background-color: #fff;
@@ -202,7 +202,7 @@
     margin: 0;
     padding: 0.85rem 1.25rem 0;
     color: #4b5563;
-    font-size: 0.9rem;
+    font-size: 0.9375rem;
     line-height: 1.5;
 }
 
@@ -231,7 +231,7 @@
     margin-right: 0;
     border-collapse: collapse;
     border-spacing: 0;
-    font-size: 1rem;
+    font-size: 1.0625rem;
     background: #fff;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
@@ -243,7 +243,7 @@
 .entry-content .ddm-api-wrap table.ddm-api-table td {
     width: auto !important;
     max-width: none;
-    padding: 0.55rem 0.75rem !important;
+    padding: 0.65rem 0.85rem !important;
     border-bottom: 1px solid #eef2f7;
     text-align: left;
     vertical-align: middle;
@@ -257,7 +257,7 @@
     background: #f8fafc;
     color: var(--ddm-blue-dark);
     font-weight: 700;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     border-bottom: 2px solid var(--ddm-blue-soft);
@@ -365,7 +365,7 @@
 .ddm-api-scroll-hint {
     margin: 0;
     padding: 0 1rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     color: #64748b;
     text-align: center;
 }
@@ -381,7 +381,7 @@
 }
 
 .ddm-api-table-ewig .ddm-punkte-col {
-    font-size: 1rem;
+    font-size: 1.0625rem;
     color: var(--ddm-blue-dark);
 }
 
@@ -394,7 +394,7 @@
     height: 1.75rem;
     border-radius: 999px;
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
 }
 
 .ddm-pos-1 { background: var(--ddm-gold); color: #78350f; }
@@ -417,7 +417,7 @@
     padding: 0.2rem 0.45rem;
     margin-right: 0.25rem;
     border-radius: 6px;
-    font-size: 0.82rem;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
@@ -430,7 +430,7 @@
     display: inline-block;
     padding: 0.15rem 0.45rem;
     border-radius: 4px;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
     font-weight: 600;
 }
 
