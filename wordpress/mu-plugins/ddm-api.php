@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.3.2
+ * Version: 0.3.3
  */
 
 if (!defined('ABSPATH')) {
@@ -31,20 +31,10 @@ function ddm_api_enqueue_assets(): void
 
     wp_add_inline_style('ddm-api', '
         .ddm-api-wrap .ddm-api-card {
-            width: fit-content !important;
+            width: 100% !important;
             max-width: 100% !important;
             margin-left: auto !important;
             margin-right: auto !important;
-        }
-        .ddm-api-renntermine .ddm-api-card,
-        .ddm-api-rennergebnisse .ddm-api-card {
-            min-width: min(100%, 36rem) !important;
-        }
-        .ddm-api-gesamtwertung .ddm-api-card {
-            min-width: min(100%, 44rem) !important;
-        }
-        .ddm-api-ewige-wertung .ddm-api-card {
-            min-width: 0 !important;
         }
         .ddm-api-table-wrap {
             overflow-x: auto !important;
@@ -54,12 +44,12 @@ function ddm_api_enqueue_assets(): void
         }
         .ddm-api-renntermine .ddm-api-wrap table.ddm-api-table,
         .ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table {
-            width: max-content !important;
-            min-width: min(100%, 36rem) !important;
+            width: 100% !important;
+            min-width: 100% !important;
         }
         .ddm-api-gesamtwertung .ddm-api-wrap table.ddm-api-table {
-            width: max-content !important;
-            min-width: min(100%, 44rem) !important;
+            width: 100% !important;
+            min-width: max(100%, max-content) !important;
         }
         .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
         .ddm-api-ewige-wertung table.ddm-api-table {
