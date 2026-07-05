@@ -133,3 +133,53 @@ function gesamtwertungLoad(mysqli $mysqli, int $jahr): array
         'standings' => $standings,
     ];
 }
+
+/**
+ * Meister-/Vize-/Bronze-Titel für abgeschlossene Saisons.
+ * Gleiche Sortierung und Gleichstands-Regeln wie die Gesamtwertung (platz_sum).
+ *
+ * @return array<int, array{meistertitel: int, vizetitel: int, dritte_titel: int}>
+ */
+function gesamtwertungChampionshipTitles(mysqli $mysqli): array
+{
+    $res = $mysqli->query('SELECT Jahr FROM saisons WHERE Abgeschlossen = 1 ORDER BY Jahr');
+    if (!$res) {
+        throw new RuntimeException('SQL Fehler: ' . $mysqli->error);
+    }
+
+    $titles = [];
+
+    while ($row = $res->fetch_assoc()) {
+        $data = gesamtwertungLoad($mysqli, (int)$row['Jahr']);
+
+        $entries = [];
+        foreach ($data['standings'] as $standing) {
+            $entries[] = [
+                'fahrer_id' => $standing['fahrer_id'],
+                'gesamt' => $standing['punkte_gesamt'],
+                'platz_sum' => $standing['platz_sum'],
+            ];
+        }
+
+        foreach (gesamtwertungAssignRanks($entries) as $ranked) {
+            $fid = $ranked['fahrer_id'];
+            if (!isset($titles[$fid])) {
+                $titles[$fid] = [
+                    'meistertitel' => 0,
+                    'vizetitel' => 0,
+                    'dritte_titel' => 0,
+                ];
+            }
+
+            if ($ranked['platz'] === 1) {
+                $titles[$fid]['meistertitel']++;
+            } elseif ($ranked['platz'] === 2) {
+                $titles[$fid]['vizetitel']++;
+            } elseif ($ranked['platz'] === 3) {
+                $titles[$fid]['dritte_titel']++;
+            }
+        }
+    }
+
+    return $titles;
+}
