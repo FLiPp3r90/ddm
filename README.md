@@ -198,7 +198,7 @@ Read-only JSON-Endpunkte für WordPress, externe Clients oder Debugging:
 | `gesamtwertung.php` | `jahr` | Saisonwertung inkl. `jahre`, `orte`, `standings` |
 | `ewige_wertung.php` | — | Ewige Wertung |
 | `rennergebnisse.php` | `jahr`, `rennen` | Ergebnisse eines abgeschlossenen Rennens |
-| `renntermine.php` | `jahr` | Rennkalender mit Status |
+| `renntermine.php` | `jahr` (optional, Standard: aktuelles Jahr) | Rennkalender mit Status |
 
 Beispiel:
 
@@ -227,9 +227,9 @@ Im Docker-Compose wird WordPress mit `DDM_API_URL=http://ddm/api/v1` konfigurier
 | `[ddm_gesamtwertung]` | Saisonwertung mit Jahr-Dropdown |
 | `[ddm_ewige_wertung]` | Ewige Wertung |
 | `[ddm_rennergebnisse]` | Rennergebnisse mit Jahr- und Rennen-Dropdown |
-| `[ddm_renntermine jahr="2025"]` | Renntermine eines Jahres |
+| `[ddm_renntermine]` | Renntermine der laufenden Saison (aktuelles Jahr) |
 
-Optionale Shortcode-Attribute: `jahr=""`, `rennen=""`  
+Optionale Shortcode-Attribute: `jahr=""`, `rennen=""` (nur Gesamtwertung / Rennergebnisse)  
 Interaktive Filter setzen URL-Parameter: `ddm_gw_jahr`, `ddm_rg_jahr`, `ddm_rg_rennen`.
 
 ---
@@ -351,7 +351,7 @@ Im Block-Editor (Shortcode-Block) oder Classic Editor:
 [ddm_gesamtwertung]
 [ddm_ewige_wertung]
 [ddm_rennergebnisse]
-[ddm_renntermine jahr="2025"]
+[ddm_renntermine]
 ```
 
 Seite veröffentlichen und im Frontend prüfen.

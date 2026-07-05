@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.4.4
+ * Version: 0.4.5
  */
 
 if (!defined('ABSPATH')) {
@@ -801,9 +801,9 @@ function ddm_api_render_rennergebnisse(array $data): string
     return $html;
 }
 
-add_shortcode('ddm_renntermine', function (array $atts): string {
-    $atts = shortcode_atts(['jahr' => (string)gmdate('Y')], $atts, 'ddm_renntermine');
-    $data = ddm_api_fetch('renntermine.php?jahr=' . rawurlencode($atts['jahr']));
+add_shortcode('ddm_renntermine', function (): string {
+    $jahr = (int)gmdate('Y');
+    $data = ddm_api_fetch('renntermine.php?jahr=' . rawurlencode((string)$jahr));
 
     if (isset($data['error'])) {
         return ddm_api_error_html($data);
