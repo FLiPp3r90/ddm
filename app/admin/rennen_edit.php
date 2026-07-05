@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
 
                 if ($stmt->execute()) {
                     if ($isNew) {
-                        header('Location: rennen_edit.php?id=' . $stmt->insert_id . '&saved=1');
+                        header('Location: rennen_list.php?jahr=' . $zielJahr . '&saved=1');
                     } else {
                         header('Location: rennen_edit.php?id=' . $rennenID . '&saved=1');
                     }

@@ -52,6 +52,7 @@ if (!$res) {
 
 $pageTitle = 'Rennen verwalten';
 $navCurrent = 'rennen_list.php';
+$message = isset($_GET['saved']) ? 'Rennen gespeichert.' : '';
 require __DIR__ . '/../includes/head.php';
 ?>
 </head>
@@ -60,6 +61,10 @@ require __DIR__ . '/../includes/head.php';
 <?php require __DIR__ . '/../includes/nav-admin.php'; ?>
 
 <h1 class="ddm-page-title">Rennen verwalten</h1>
+
+<?php if ($message !== ''): ?>
+<div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
+<?php endif; ?>
 
 <!-- JAHR FILTER -->
 <form method="GET" class="mb-3">
