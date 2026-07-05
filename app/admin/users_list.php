@@ -54,9 +54,6 @@ require __DIR__ . '/../includes/head.php';
         <?php else: ?>
             <span class="badge bg-success">Aktiv</span>
         <?php endif; ?>
-        <?php if ((int)($u['HasValidToken'] ?? 0) === 1): ?>
-            <span class="badge bg-info text-dark">Login-Link aktiv</span>
-        <?php endif; ?>
     </td>
     <td><?= esc($u['ErstelltAm'] ?? '') ?></td>
     <td class="text-end">

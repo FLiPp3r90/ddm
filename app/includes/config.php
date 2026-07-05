@@ -45,11 +45,6 @@ function mailSmtpConfig(): array
     return is_array($smtp) ? $smtp : [];
 }
 
-function loginTokenTtlDays(): int
-{
-    return 7;
-}
-
 function adminPasswordMinLength(): int
 {
     return 8;

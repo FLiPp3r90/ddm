@@ -15,15 +15,6 @@ if ($redirect === '' || str_contains($redirect, '://') || str_starts_with($redir
     $redirect = 'index.php';
 }
 
-$token = trim((string)($_GET['token'] ?? ''));
-if ($token !== '') {
-    if (loginAdminWithToken($mysqli, $token)) {
-        header('Location: change_password.php');
-        exit;
-    }
-    $error = 'Der Login-Link ist ungültig oder abgelaufen.';
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = (string)($_POST['username'] ?? '');
     $password = (string)($_POST['password'] ?? '');

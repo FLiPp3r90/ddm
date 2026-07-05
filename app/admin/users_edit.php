@@ -16,8 +16,6 @@ function usersFlash(string $type, string $message): void
 $id = (int)($_GET['id'] ?? 0);
 $isNew = $id <= 0;
 $error = '';
-$info = '';
-$loginUrl = '';
 
 $user = [
     'ID' => 0,
@@ -40,21 +38,21 @@ if (!$isNew) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['action'] ?? 'save');
 
-    if ($action === 'resend_link' && !$isNew) {
-        $result = resendAdminLoginLink($mysqli, $id);
-        if ($result['ok']) {
-            if ($result['mail_sent']) {
-                usersFlash('success', 'Login-Link wurde per E-Mail versendet.');
-            } else {
-                $_SESSION['users_flash'] = [
-                    'type' => 'warning',
-                    'message' => 'E-Mail-Versand fehlgeschlagen. Link: ' . ($result['login_url'] ?? ''),
-                ];
+    if ($action === 'reset_password' && !$isNew) {
+        $newPassword = (string)($_POST['new_password'] ?? '');
+        $confirmPassword = (string)($_POST['confirm_password'] ?? '');
+
+        if ($newPassword !== $confirmPassword) {
+            $error = 'Die Passwort-Wiederholung stimmt nicht überein.';
+        } else {
+            $result = resetAdminUserPassword($mysqli, $id, $newPassword);
+            if ($result['ok']) {
+                usersFlash('success', 'Initialpasswort wurde gesetzt. Der Benutzer muss sich damit anmelden und ein neues Passwort wählen.');
+                header('Location: users_edit.php?id=' . $id);
+                exit;
             }
-            header('Location: users_edit.php?id=' . $id);
-            exit;
+            $error = $result['error'] ?? 'Passwort konnte nicht zurückgesetzt werden.';
         }
-        $error = $result['error'] ?? 'Login-Link konnte nicht gesendet werden.';
     } elseif ($action === 'delete' && !$isNew) {
         $selfId = currentAdminUserId();
         if ($selfId === null) {
@@ -72,21 +70,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($isNew) {
             $username = trim((string)($_POST['Username'] ?? ''));
             $email = trim((string)($_POST['Email'] ?? ''));
-            $result = createAdminUser($mysqli, $username, $email);
+            $initialPassword = (string)($_POST['initial_password'] ?? '');
+            $confirmPassword = (string)($_POST['confirm_password'] ?? '');
 
-            if ($result['ok']) {
-                if ($result['mail_sent']) {
-                    usersFlash('success', 'Benutzer angelegt. Login-Link wurde per E-Mail versendet.');
-                } else {
-                    $_SESSION['users_flash'] = [
-                        'type' => 'warning',
-                        'message' => 'Benutzer angelegt, aber E-Mail-Versand fehlgeschlagen. Link: ' . ($result['login_url'] ?? ''),
-                    ];
+            if ($initialPassword !== $confirmPassword) {
+                $error = 'Die Passwort-Wiederholung stimmt nicht überein.';
+            } else {
+                $result = createAdminUser($mysqli, $username, $email, $initialPassword);
+
+                if ($result['ok']) {
+                    usersFlash('success', 'Benutzer angelegt. Bitte geben Sie Benutzername und Initialpasswort persönlich weiter. Beim ersten Login muss ein neues Passwort gesetzt werden.');
+                    header('Location: users_list.php');
+                    exit;
                 }
-                header('Location: users_list.php');
-                exit;
+                $error = $result['error'] ?? 'Benutzer konnte nicht angelegt werden.';
             }
-            $error = $result['error'] ?? 'Benutzer konnte nicht angelegt werden.';
             $user['Username'] = $username;
             $user['Email'] = $email;
         } else {
@@ -96,11 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($selfId === $id && $aktiv === 0) {
                 $error = 'Sie können Ihren eigenen Account nicht deaktivieren.';
-            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $error = 'Bitte eine gültige E-Mail-Adresse angeben.';
             } else {
+                $emailDb = $email !== '' ? $email : null;
                 $stmt = $mysqli->prepare('UPDATE admin_users SET Email = ?, Aktiv = ? WHERE ID = ?');
-                $stmt->bind_param('sii', $email, $aktiv, $id);
+                $stmt->bind_param('sii', $emailDb, $aktiv, $id);
                 if ($stmt->execute()) {
                     usersFlash('success', 'Benutzer gespeichert.');
                     header('Location: users_list.php');
@@ -127,10 +126,6 @@ require __DIR__ . '/../includes/head.php';
     <div class="alert alert-danger"><?= esc($error) ?></div>
 <?php endif; ?>
 
-<?php if ($info !== ''): ?>
-    <div class="alert alert-info"><?= esc($info) ?></div>
-<?php endif; ?>
-
 <form method="post" class="mb-4">
     <input type="hidden" name="action" value="save">
 
@@ -144,14 +139,25 @@ require __DIR__ . '/../includes/head.php';
     </div>
 
     <div class="mb-3">
-        <label class="form-label">E-Mail</label>
-        <input type="email" class="form-control" name="Email" value="<?= esc($user['Email'] ?? '') ?>" required>
-        <?php if ($isNew): ?>
-            <div class="form-text">Nach dem Anlegen wird ein Login-Link an diese Adresse gesendet.</div>
-        <?php endif; ?>
+        <label class="form-label">E-Mail <span class="text-muted">(optional)</span></label>
+        <input type="email" class="form-control" name="Email" value="<?= esc($user['Email'] ?? '') ?>">
     </div>
 
-    <?php if (!$isNew): ?>
+    <?php if ($isNew): ?>
+        <div class="mb-3">
+            <label class="form-label" for="initial_password">Initialpasswort</label>
+            <input type="password" class="form-control" id="initial_password" name="initial_password"
+                   autocomplete="new-password" minlength="<?= adminPasswordMinLength() ?>" required>
+            <div class="form-text">
+                Mindestens <?= adminPasswordMinLength() ?> Zeichen. Beim ersten Login muss ein neues Passwort gesetzt werden.
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="confirm_password">Initialpasswort wiederholen</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password"
+                   autocomplete="new-password" minlength="<?= adminPasswordMinLength() ?>" required>
+        </div>
+    <?php else: ?>
         <div class="form-check mb-3">
             <input type="checkbox" class="form-check-input" id="Aktiv" name="Aktiv"
                 <?= (int)($user['Aktiv'] ?? 1) === 1 ? 'checked' : '' ?>>
@@ -165,13 +171,22 @@ require __DIR__ . '/../includes/head.php';
 
 <?php if (!$isNew && (int)($user['Aktiv'] ?? 0) === 1): ?>
 <form method="post" class="card p-3 shadow-sm mb-3">
-    <input type="hidden" name="action" value="resend_link">
-    <h5 class="mb-2">Login-Link erneut senden</h5>
+    <input type="hidden" name="action" value="reset_password">
+    <h5 class="mb-2">Initialpasswort zurücksetzen</h5>
     <p class="text-muted small mb-3">
-        Erzeugt einen neuen Einmal-Link (<?= loginTokenTtlDays() ?> Tage gültig) und sendet ihn an <?= esc($user['Email'] ?? '') ?>.
-        Der Benutzer muss danach ein neues Passwort setzen.
+        Setzt ein neues Initialpasswort. Der Benutzer muss sich damit anmelden und anschließend ein eigenes Passwort wählen.
     </p>
-    <button type="submit" class="btn btn-outline-primary">Login-Link per E-Mail senden</button>
+    <div class="mb-3">
+        <label class="form-label" for="new_password">Neues Initialpasswort</label>
+        <input type="password" class="form-control" id="new_password" name="new_password"
+               autocomplete="new-password" minlength="<?= adminPasswordMinLength() ?>" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="confirm_password_reset">Initialpasswort wiederholen</label>
+        <input type="password" class="form-control" id="confirm_password_reset" name="confirm_password"
+               autocomplete="new-password" minlength="<?= adminPasswordMinLength() ?>" required>
+    </div>
+    <button type="submit" class="btn btn-outline-primary">Initialpasswort setzen</button>
 </form>
 <?php endif; ?>
 
@@ -181,7 +196,7 @@ require __DIR__ . '/../includes/head.php';
     <input type="hidden" name="action" value="delete">
     <h5 class="mb-2 text-danger">Benutzer löschen</h5>
     <p class="text-muted small mb-3">
-        Der Account wird dauerhaft entfernt. Login-Links und Passwörter sind danach ungültig.
+        Der Account wird dauerhaft entfernt.
     </p>
     <button type="submit" class="btn btn-outline-danger">Benutzer löschen</button>
 </form>

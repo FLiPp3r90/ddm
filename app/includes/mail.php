@@ -197,27 +197,3 @@ function sendMail(string $to, string $subject, string $bodyPlain): bool
 
     return $success;
 }
-
-function sendAdminLoginLinkMail(string $email, string $username, string $loginUrl): bool
-{
-    $subject = 'DDM Admin – Ihr Zugang';
-    $body = <<<TEXT
-Hallo,
-
-Ihr Admin-Zugang für die DDM Rennverwaltung wurde eingerichtet.
-
-Benutzername: {$username}
-
-Klicken Sie auf den folgenden Link, um sich anzumelden und Ihr Passwort zu setzen:
-{$loginUrl}
-
-Der Link ist gültig für {days} Tage.
-
-Mit freundlichen Grüßen
-DDM Rennverwaltung
-TEXT;
-
-    $body = str_replace('{days}', (string)loginTokenTtlDays(), $body);
-
-    return sendMail($email, $subject, $body);
-}
