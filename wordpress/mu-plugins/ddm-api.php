@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.4.3
+ * Version: 0.4.4
  */
 
 if (!defined('ABSPATH')) {
@@ -371,6 +371,49 @@ function ddm_api_render_renntermine(array $data): string
     return $html;
 }
 
+function ddm_api_gesamtwertung_apply_ranks(array $standings): array
+{
+    usort($standings, static function (array $a, array $b): int {
+        $punkteA = (int)($a['punkte_gesamt'] ?? 0);
+        $punkteB = (int)($b['punkte_gesamt'] ?? 0);
+        if ($punkteA !== $punkteB) {
+            return $punkteB <=> $punkteA;
+        }
+
+        return ((int)($a['platz_sum'] ?? 0)) <=> ((int)($b['platz_sum'] ?? 0));
+    });
+
+    $platz = 1;
+    $letztePunkte = null;
+    $letztePlatzSum = null;
+    $offset = 0;
+
+    foreach ($standings as &$row) {
+        $punkte = (int)($row['punkte_gesamt'] ?? 0);
+        $platzSum = (int)($row['platz_sum'] ?? 0);
+
+        if ($letztePunkte !== null && (
+            $punkte < $letztePunkte
+            || ($punkte === $letztePunkte && $platzSum > $letztePlatzSum)
+        )) {
+            $platz += 1 + $offset;
+            $offset = 0;
+        } elseif ($letztePunkte !== null
+            && $punkte === $letztePunkte
+            && $platzSum === $letztePlatzSum
+        ) {
+            $offset++;
+        }
+
+        $row['rang'] = $platz;
+        $letztePunkte = $punkte;
+        $letztePlatzSum = $platzSum;
+    }
+    unset($row);
+
+    return $standings;
+}
+
 function ddm_api_render_gesamtwertung(array $data): string
 {
     ddm_api_enqueue_assets();
@@ -389,6 +432,8 @@ function ddm_api_render_gesamtwertung(array $data): string
         $html .= ddm_api_card_end() . '</div>';
         return $html;
     }
+
+    $standings = ddm_api_gesamtwertung_apply_ranks($standings);
 
     $headers = [
         ['label' => 'Pos', 'class' => 'center ddm-sticky-col ddm-col-compact'],
