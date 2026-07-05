@@ -1,7 +1,8 @@
 # DDM Webroot: nur index.php, /admin/ und /api/ sind erreichbar.
-# includes/theme.css bleibt für Stylesheets zugänglich (keine PHP-Dateien dort).
+# includes/theme.css und assets/ bleiben für statische Dateien zugänglich.
 
 Options -Indexes
+DirectoryIndex index.php
 
 <IfModule mod_authz_core.c>
     <Files "database.php">
@@ -11,27 +12,31 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Bei Unterverzeichnis-Installation ggf. anpassen, z. B. RewriteBase /rennen/
+    # Unterverzeichnis-Installation (z. B. /ddm-tool/): RewriteBase setzen
+    # RewriteBase /ddm-tool/
 
-    # Verzeichnisse ohne Web-Zugang
+    # Verzeichnisse ohne Web-Zugang (relativ zum Webroot app/)
     RewriteRule ^sql(/|$) - [F,L]
     RewriteRule ^var(/|$) - [F,L]
+    RewriteRule ^vendor(/|$) - [F,L]
 
     # includes/: nur statische Dateien (theme.css), keine PHP
     RewriteRule ^includes/.+\.php$ - [F,L]
     RewriteRule ^includes/?$ - [F,L]
 
-    # PHP im Root außer index.php
-    RewriteCond %{REQUEST_URI} !^/admin/ [NC]
-    RewriteCond %{REQUEST_URI} !^/api/ [NC]
+    # PHP im Root außer index.php — URI-Pfade mit /admin/, /api/ oder index.php
+    # funktionieren in Root- und Unterverzeichnis-Installation (z. B. /ddm-tool/admin/)
+    RewriteCond %{REQUEST_URI} !/admin(/|$) [NC]
+    RewriteCond %{REQUEST_URI} !/api(/|$) [NC]
     RewriteCond %{REQUEST_URI} !/index\.php$ [NC]
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule \.php$ - [F,L]
 </IfModule>
 
 <IfModule !mod_rewrite.c>
-    # Fallback ohne mod_rewrite: kritische Pfade sperren
-    RedirectMatch 403 ^/sql(/|$)
-    RedirectMatch 403 ^/var(/|$)
-    RedirectMatch 403 ^/includes/.+\.php$
+    # Fallback ohne mod_rewrite: mod_rewrite wird für Unterverzeichnisse empfohlen
+    RedirectMatch 403 /sql(/|$)
+    RedirectMatch 403 /var(/|$)
+    RedirectMatch 403 /vendor(/|$)
+    RedirectMatch 403 /includes/.+\.php$
 </IfModule>

@@ -421,6 +421,7 @@ Seite veröffentlichen und im Frontend prüfen.
 | Logo fehlt | `wp-content/mu-plugins/assets/ddm-logo.png` vorhanden? Container/Deploy: assets-Ordner mitkopieren |
 | PDF-Download leer / falsch | `DDM_API_PUBLIC_URL` setzen (Browser-URL der API, nicht die interne Docker-URL) |
 | Admin erreichbar, API nicht | Document Root muss `app/` sein; Pfad `/api/v1/` prüfen |
+| 403 auf `/ddm-tool/` oder `/admin/` | `.htaccess` aktualisieren (URI-Regeln für Unterverzeichnis); `index.php` vorhanden? |
 | WordPress kann API nicht erreichen | Bei manchen Hostern blockiert `allow_url_fopen` / ausgehende HTTP — Support fragen oder API auf demselben Server betreiben |
 
 Die Fehlermeldung im Frontend zeigt bei API-Problemen die aufgerufene URL an (klein unter der Meldung).
@@ -460,6 +461,8 @@ Im Webroot (`app/`) sollen nur diese Pfade erreichbar sein:
 Liegt in `app/.htaccess`; zusätzliche Absicherung in `app/sql/`, `app/includes/` und `app/var/`.
 
 Voraussetzung: `AllowOverride All` und `mod_rewrite` (im Docker-Image `ddm` bereits gesetzt).
+
+**Unterverzeichnis (z. B. `/ddm-tool/`):** Die `.htaccess` erkennt `/admin/`, `/api/` und `index.php` in der URL automatisch. Bei Problemen optional in `app/.htaccess` setzen: `RewriteBase /ddm-tool/`
 
 Nach Änderungen am Dockerfile:
 
