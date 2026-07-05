@@ -281,6 +281,19 @@ function ddm_api_filters_html(string $html): string
     return '<div class="ddm-api-filters">' . $html . '</div>';
 }
 
+function ddm_api_pdf_download_html(string $endpoint, string $search, string $label = 'Als PDF herunterladen'): string
+{
+    $url = ddm_api_public_base_url() . '/' . ltrim($endpoint, '/');
+    if ($search !== '') {
+        $url .= '?q=' . rawurlencode($search);
+    }
+
+    return '<div class="ddm-api-filter ddm-api-filter-pdf">'
+        . '<a href="' . esc_url($url) . '" class="ddm-api-pdf-btn" target="_blank" rel="noopener">'
+        . esc_html($label)
+        . '</a></div>';
+}
+
 function ddm_api_search_filter_html(string $paramName, string $value, string $placeholder): string
 {
     ddm_api_enqueue_filter_script();
@@ -335,6 +348,28 @@ function ddm_api_base_url(): string
     }
 
     return ddm_api_default_base_url();
+}
+
+function ddm_api_public_base_url(): string
+{
+    if (defined('DDM_API_PUBLIC_URL') && is_string(DDM_API_PUBLIC_URL) && DDM_API_PUBLIC_URL !== '') {
+        return rtrim(DDM_API_PUBLIC_URL, '/');
+    }
+
+    foreach (['DDM_API_PUBLIC_URL'] as $key) {
+        $env = getenv($key);
+        if (is_string($env) && $env !== '') {
+            return rtrim($env, '/');
+        }
+        if (!empty($_ENV[$key]) && is_string($_ENV[$key])) {
+            return rtrim($_ENV[$key], '/');
+        }
+        if (!empty($_SERVER[$key]) && is_string($_SERVER[$key])) {
+            return rtrim($_SERVER[$key], '/');
+        }
+    }
+
+    return ddm_api_base_url();
 }
 
 function ddm_api_fetch(string $endpoint): array
@@ -608,9 +643,13 @@ function ddm_api_render_ewige_wertung(array $data): string
 
     $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-ewige-wertung">';
     $html .= ddm_api_card_start('Ewige Wertung');
-    $html .= ddm_api_filters_html(
-        ddm_api_search_filter_html('ddm_ew_q', $search, 'Vorname, Nachname oder Team')
-    );
+
+    $standings = $data['standings'] ?? [];
+    $filterHtml = ddm_api_search_filter_html('ddm_ew_q', $search, 'Vorname, Nachname oder Team');
+    if ($standings !== []) {
+        $filterHtml .= ddm_api_pdf_download_html('ewige_wertung_pdf.php', $search);
+    }
+    $html .= ddm_api_filters_html($filterHtml);
 
     if ($search !== '') {
         $html .= '<p class="ddm-api-lead ddm-api-search-meta">'
@@ -620,7 +659,6 @@ function ddm_api_render_ewige_wertung(array $data): string
             . '</p>';
     }
 
-    $standings = $data['standings'] ?? [];
     if ($standings === []) {
         $html .= '<p class="ddm-api-lead">'
             . ($search !== '' ? 'Keine Fahrer gefunden.' : 'Noch keine Ergebnisse vorhanden.')

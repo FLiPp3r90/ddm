@@ -188,6 +188,35 @@
     width: 100%;
 }
 
+.ddm-api-filter-pdf {
+    display: flex;
+    align-items: flex-end;
+    min-width: auto;
+    flex: 0 0 auto;
+}
+
+.ddm-api-pdf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--ddm-blue-dark);
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ddm-api-pdf-btn:hover {
+    background: var(--ddm-blue);
+    color: #fff;
+    text-decoration: none;
+}
+
 .ddm-col-zeit {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
