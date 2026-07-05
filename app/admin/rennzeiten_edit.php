@@ -306,7 +306,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save'])) {
     }
 
     if ($saveErrors === []) {
-        $data = rennzeitenRankResults($data);
+        $existingEntries = [];
+        $stmtExisting = $mysqli->prepare('
+            SELECT FahrerID, VereinID, Zeit, Reifen, Ausfall
+            FROM rennzeiten
+            WHERE RennID = ?
+        ');
+        $stmtExisting->bind_param('i', $rennenID);
+        $stmtExisting->execute();
+        foreach ($stmtExisting->get_result()->fetch_all(MYSQLI_ASSOC) as $row) {
+            $fid = (int)$row['FahrerID'];
+            $existingEntries[$fid] = [
+                'fid' => $fid,
+                'vid' => (int)$row['VereinID'],
+                'zeit' => (int)$row['Zeit'],
+                'reifen' => (int)$row['Reifen'],
+                'ausfall' => (int)($row['Ausfall'] ?? 0) === 1,
+            ];
+        }
+
+        foreach ($data as $entry) {
+            $existingEntries[$entry['fid']] = $entry;
+        }
+
+        $data = rennzeitenRankResults(array_values($existingEntries));
 
         try {
             $jahrStmt = $mysqli->prepare('SELECT YEAR(RennDatum) AS Jahr FROM rennen WHERE RennID = ?');
@@ -344,10 +367,10 @@ $res->execute();
 $data = $res->get_result()->fetch_all(MYSQLI_ASSOC);
 
 /* =========================================================
-   FORM ROWS (POST bei Fehler, sonst gespeicherte Daten)
+   FORM ROWS (POST bei Fehler, sonst leere Eingabezeile)
 ========================================================= */
 
-$formRows = $data;
+$formRows = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveErrors !== []) {
     $formRows = [];
@@ -369,6 +392,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $saveError
             'AusfallRaw' => (int)($ausfallArr[$i] ?? 0) === 1,
         ];
     }
+}
+
+if ($ergebnisseBearbeitbar && $formRows === []) {
+    $formRows = [[]];
 }
 
 /* =========================================================
@@ -421,6 +448,32 @@ function normalizeZeitInput(input) {
     input.classList.remove('is-invalid');
 }
 
+function resetRowInputs(row) {
+    const zeitInput = row.querySelector('.zeit-input');
+    const reifenInput = row.querySelector('.reifen-input');
+    const checkbox = row.querySelector('.dnf-checkbox');
+    const hidden = row.querySelector('.ausfall-value');
+
+    if (zeitInput) {
+        zeitInput.value = '';
+        zeitInput.readOnly = false;
+        zeitInput.classList.remove('is-invalid');
+    }
+
+    if (reifenInput) {
+        reifenInput.value = '';
+        reifenInput.readOnly = false;
+    }
+
+    if (checkbox) {
+        checkbox.checked = false;
+    }
+
+    if (hidden) {
+        hidden.value = '0';
+    }
+}
+
 function updateDnfRow(row) {
     const checkbox = row.querySelector('.dnf-checkbox');
     const hidden = row.querySelector('.ausfall-value');
@@ -469,6 +522,15 @@ function attachRowBehavior(row) {
         dnfCheckbox.addEventListener('change', () => updateDnfRow(row));
         updateDnfRow(row);
     }
+
+    const fahrerSelect = row.querySelector('select[name="FahrerID[]"]');
+    if (fahrerSelect && !fahrerSelect.dataset.bound) {
+        fahrerSelect.dataset.bound = '1';
+        fahrerSelect.addEventListener('change', () => {
+            resetRowInputs(row);
+            updateFahrerOptions();
+        });
+    }
 }
 
 function initAllRows() {
@@ -498,6 +560,7 @@ function addFahrer() {
     const template = document.getElementById('fahrerRowTemplate');
     const row = template.content.querySelector('.fahrer-row').cloneNode(true);
     document.getElementById('fahrerContainer').appendChild(row);
+    resetRowInputs(row);
     attachRowBehavior(row);
     updateFahrerOptions();
 
