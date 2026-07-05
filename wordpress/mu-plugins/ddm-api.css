@@ -233,22 +233,69 @@
     margin-right: 0 !important;
 }
 
-/* Ewige Wertung: in die Seitenbreite einpassen, kein Seiten-Overflow */
+/* Ewige Wertung: bei vielen Spalten horizontal scrollen */
 .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
 .entry-content .ddm-api-ewige-wertung table.ddm-api-table,
 .ddm-api-table-ewig {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
-    table-layout: fixed !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    max-width: none !important;
+    table-layout: auto !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
 }
 
-.ddm-api-table-ewig th,
-.ddm-api-table-ewig td {
-    overflow-wrap: anywhere;
+.ddm-api-table-ewig {
+    --ddm-ewig-col-pos: 3.25rem;
+    --ddm-ewig-col-fahrer: 9rem;
+}
+
+.ddm-api-table-ewig .ddm-col-text {
+    overflow-wrap: break-word;
     word-break: break-word;
+    max-width: 14rem;
+}
+
+.ddm-api-table-ewig th.ddm-col-compact,
+.ddm-api-table-ewig td.ddm-col-compact,
+.ddm-api-table-ewig th.num,
+.ddm-api-table-ewig td.num,
+.ddm-api-table-ewig th.center,
+.ddm-api-table-ewig td.center {
+    min-width: 3.25rem;
+}
+
+.ddm-api-table-ewig th.ddm-punkte-col,
+.ddm-api-table-ewig td.ddm-punkte-col {
+    min-width: 4.5rem;
+}
+
+.ddm-api-table-ewig th.ddm-col-titel,
+.ddm-api-table-ewig td.ddm-col-titel {
+    min-width: 8.5rem;
+}
+
+.ddm-api-table-ewig .ddm-sticky-col {
+    left: 0;
+    min-width: var(--ddm-ewig-col-pos);
+    max-width: var(--ddm-ewig-col-pos);
+}
+
+.ddm-api-table-ewig .ddm-sticky-col-2 {
+    left: var(--ddm-ewig-col-pos);
+    min-width: var(--ddm-ewig-col-fahrer);
+    max-width: var(--ddm-ewig-col-fahrer);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+}
+
+.ddm-api-table-ewig thead th {
+    white-space: nowrap;
+}
+
+.ddm-api-table-ewig thead th.ddm-col-text {
+    white-space: normal;
 }
 
 .ddm-api-card-header {
@@ -415,7 +462,6 @@
     left: 3.25rem;
     z-index: 2;
     min-width: 8rem;
-    max-width: none;
     font-weight: 600;
     background: inherit;
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
@@ -460,6 +506,12 @@
     }
 }
 
+@media (min-width: 769px) and (max-width: 1400px) {
+    .ddm-api-ewige-wertung .ddm-api-scroll-hint {
+        display: block;
+    }
+}
+
 .ddm-api-table-ewig .ddm-col-group-stats {
     border-left: 2px solid var(--ddm-blue-soft);
 }
@@ -467,6 +519,39 @@
 .ddm-api-table-ewig .ddm-punkte-col {
     font-size: 1.0625rem;
     color: var(--ddm-blue-dark);
+}
+
+.ddm-api-table-ewig th[data-ddm-sort-type] {
+    cursor: pointer;
+    user-select: none;
+}
+
+.ddm-api-table-ewig th[data-ddm-sort-type]:hover,
+.ddm-api-table-ewig th[data-ddm-sort-type]:focus-visible {
+    background: #eef4ff;
+    outline: none;
+}
+
+.ddm-api-table-ewig .ddm-api-sort-indicator {
+    display: inline-block;
+    min-width: 0.75rem;
+    margin-left: 0.2rem;
+    vertical-align: middle;
+}
+
+.ddm-api-table-ewig th[aria-sort="ascending"] .ddm-api-sort-indicator::after,
+.ddm-api-table-ewig th[aria-sort="descending"] .ddm-api-sort-indicator::after {
+    font-size: 0.65rem;
+    line-height: 1;
+    opacity: 0.85;
+}
+
+.ddm-api-table-ewig th[aria-sort="ascending"] .ddm-api-sort-indicator::after {
+    content: "▲";
+}
+
+.ddm-api-table-ewig th[aria-sort="descending"] .ddm-api-sort-indicator::after {
+    content: "▼";
 }
 
 /* Podiumsplätze */

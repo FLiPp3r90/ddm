@@ -112,10 +112,10 @@ function ddm_api_enqueue_assets(): void
         }
         .ddm-api-ewige-wertung .ddm-api-wrap table.ddm-api-table,
         .ddm-api-ewige-wertung table.ddm-api-table {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            table-layout: fixed !important;
+            width: max-content !important;
+            min-width: 100% !important;
+            max-width: none !important;
+            table-layout: auto !important;
             margin-left: 0 !important;
             margin-right: 0 !important;
         }
@@ -195,6 +195,29 @@ function ddm_api_current_page_url(): string
     }
 
     return home_url('/');
+}
+
+function ddm_api_enqueue_ewige_sort_script(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+
+    add_action('wp_footer', static function (): void {
+        if (is_admin()) {
+            return;
+        }
+        echo <<<'JS'
+<script>(function(){function sortByHeader(th,table,colIndex){var tbody=table.querySelector("tbody");if(!tbody){return;}var type=th.getAttribute("data-ddm-sort-type")||"text";var ascending=th.getAttribute("aria-sort")!=="ascending";table.querySelectorAll("thead th[data-ddm-sort-type]").forEach(function(header){header.setAttribute("aria-sort","none");});th.setAttribute("aria-sort",ascending?"ascending":"descending");var rows=Array.from(tbody.querySelectorAll("tr"));rows.sort(function(a,b){var aCell=a.cells[colIndex];var bCell=b.cells[colIndex];if(!aCell||!bCell){return 0;}var aRaw=aCell.getAttribute("data-sort-value");var bRaw=bCell.getAttribute("data-sort-value");if(aRaw===null){aRaw=aCell.textContent.trim();}if(bRaw===null){bRaw=bCell.textContent.trim();}var cmp=0;if(type==="number"){cmp=(parseFloat(aRaw)||0)-(parseFloat(bRaw)||0);}else{cmp=String(aRaw).localeCompare(String(bRaw),"de",{sensitivity:"base"});}return ascending?cmp:-cmp;});rows.forEach(function(row){tbody.appendChild(row);});}document.querySelectorAll(".ddm-api-table-ewig.ddm-api-table-sortable").forEach(function(table){table.querySelectorAll("thead th[data-ddm-sort-type]").forEach(function(th,colIndex){th.addEventListener("click",function(){sortByHeader(th,table,colIndex);});th.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();sortByHeader(th,table,colIndex);}});});});})();</script>
+JS;
+    }, 21);
+}
+
+function ddm_api_sort_value_string(string $value): string
+{
+    return mb_strtolower(trim($value));
 }
 
 function ddm_api_year_filter_html(string $paramName, array $jahre, int $selected, bool $clearRennen = false): string
@@ -351,9 +374,12 @@ function ddm_api_error_html(array $data): string
         . '</div>';
 }
 
-function ddm_api_table_start(array $headers, string $caption = '', string $tableClass = ''): string
+function ddm_api_table_start(array $headers, string $caption = '', string $tableClass = '', bool $sortable = false): string
 {
     $class = 'ddm-api-table' . ($tableClass !== '' ? ' ' . esc_attr($tableClass) : '');
+    if ($sortable) {
+        $class .= ' ddm-api-table-sortable';
+    }
     $html = '<div class="ddm-api-table-wrap"><table class="' . $class . '" data-ddm-table="1">';
     if ($caption !== '') {
         $html .= '<caption class="screen-reader-text">' . esc_html($caption) . '</caption>';
@@ -361,13 +387,24 @@ function ddm_api_table_start(array $headers, string $caption = '', string $table
     $html .= '<thead><tr>';
     foreach ($headers as $header) {
         $thClass = '';
+        $label = '';
+        $sortType = '';
         if (is_array($header)) {
             $thClass = isset($header['class']) ? ' class="' . esc_attr($header['class']) . '"' : '';
             $label = (string)($header['label'] ?? '');
+            $sortType = (string)($header['sort'] ?? '');
         } else {
             $label = (string)$header;
         }
-        $html .= '<th' . $thClass . '>' . esc_html($label) . '</th>';
+
+        if ($sortable && $sortType !== '') {
+            $html .= '<th' . $thClass . ' data-ddm-sort-type="' . esc_attr($sortType) . '" aria-sort="none" scope="col" tabindex="0" role="columnheader">';
+            $html .= esc_html($label);
+            $html .= '<span class="ddm-api-sort-indicator" aria-hidden="true"></span>';
+            $html .= '</th>';
+        } else {
+            $html .= '<th' . $thClass . '>' . esc_html($label) . '</th>';
+        }
     }
     $html .= '</tr></thead><tbody>';
 
@@ -563,6 +600,7 @@ function ddm_api_render_gesamtwertung(array $data): string
 function ddm_api_render_ewige_wertung(array $data): string
 {
     ddm_api_enqueue_assets();
+    ddm_api_enqueue_ewige_sort_script();
 
     $search = trim((string)($data['q'] ?? ''));
     $total = (int)($data['total'] ?? 0);
@@ -592,20 +630,20 @@ function ddm_api_render_ewige_wertung(array $data): string
     }
 
     $html .= ddm_api_table_start([
-        ['label' => 'Pos', 'class' => 'center ddm-sticky-col ddm-col-compact'],
-        ['label' => 'Fahrer', 'class' => 'ddm-col-text ddm-sticky-col-2'],
-        ['label' => 'Team', 'class' => 'ddm-col-text ddm-hide-mobile'],
-        ['label' => 'Saisons', 'class' => 'num ddm-col-compact ddm-hide-mobile'],
-        ['label' => 'Erste', 'class' => 'center ddm-col-compact ddm-hide-mobile ddm-hide-wide'],
-        ['label' => 'Letzte', 'class' => 'center ddm-col-compact ddm-hide-mobile ddm-hide-wide'],
-        ['label' => 'Rennen', 'class' => 'num ddm-col-compact'],
-        ['label' => '1.', 'class' => 'num ddm-col-compact ddm-col-group-stats'],
-        ['label' => '2.', 'class' => 'num ddm-col-compact'],
-        ['label' => '3.', 'class' => 'num ddm-col-compact'],
-        ['label' => 'Punkte', 'class' => 'num ddm-col-compact ddm-punkte-col'],
-        ['label' => 'Ø/Rennen', 'class' => 'num ddm-col-compact ddm-hide-mobile'],
-        ['label' => 'Titel', 'class' => 'ddm-col-titel'],
-    ], 'Ewige Wertung', 'ddm-api-table-ewig');
+        ['label' => 'Pos', 'class' => 'center ddm-sticky-col ddm-col-compact', 'sort' => 'number'],
+        ['label' => 'Fahrer', 'class' => 'ddm-col-text ddm-sticky-col-2', 'sort' => 'text'],
+        ['label' => 'Team', 'class' => 'ddm-col-text ddm-hide-mobile', 'sort' => 'text'],
+        ['label' => 'Saisons', 'class' => 'num ddm-col-compact ddm-hide-mobile', 'sort' => 'number'],
+        ['label' => 'Erste', 'class' => 'center ddm-col-compact ddm-hide-mobile ddm-hide-wide', 'sort' => 'number'],
+        ['label' => 'Letzte', 'class' => 'center ddm-col-compact ddm-hide-mobile ddm-hide-wide', 'sort' => 'number'],
+        ['label' => 'Rennen', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
+        ['label' => '1.', 'class' => 'num ddm-col-compact ddm-col-group-stats', 'sort' => 'number'],
+        ['label' => '2.', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
+        ['label' => '3.', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
+        ['label' => 'Punkte', 'class' => 'num ddm-col-compact ddm-punkte-col', 'sort' => 'number'],
+        ['label' => 'Ø/Rennen', 'class' => 'num ddm-col-compact ddm-hide-mobile', 'sort' => 'number'],
+        ['label' => 'Titel', 'class' => 'ddm-col-titel', 'sort' => 'number'],
+    ], 'Ewige Wertung', 'ddm-api-table-ewig', true);
 
     foreach ($standings as $row) {
         $rang = (int)($row['rang'] ?? 0);
@@ -615,25 +653,41 @@ function ddm_api_render_ewige_wertung(array $data): string
             3 => ' class="ddm-row-top3"',
             default => '',
         };
+        $titelSort = (int)($row['meistertitel'] ?? 0) * 10000
+            + (int)($row['vizetitel'] ?? 0) * 100
+            + (int)($row['dritte_titel'] ?? 0);
 
         $html .= '<tr' . $rowClass . '>';
-        $html .= '<td class="center ddm-sticky-col ddm-col-compact">' . ddm_api_pos_html($rang) . '</td>';
-        $html .= '<td class="ddm-col-text ddm-sticky-col-2">' . esc_html((string)($row['name'] ?? '')) . '</td>';
-        $html .= '<td class="ddm-col-text ddm-hide-mobile">' . esc_html((string)($row['team'] ?? '–')) . '</td>';
-        $html .= '<td class="num ddm-col-compact ddm-hide-mobile">' . esc_html((string)(int)($row['saisons'] ?? 0)) . '</td>';
-        $html .= '<td class="center ddm-col-compact ddm-hide-mobile ddm-hide-wide">' . esc_html((string)(int)($row['erste_saison'] ?? 0)) . '</td>';
-        $html .= '<td class="center ddm-col-compact ddm-hide-mobile ddm-hide-wide">' . esc_html((string)(int)($row['letzte_saison'] ?? 0)) . '</td>';
-        $html .= '<td class="num ddm-col-compact">' . esc_html((string)(int)($row['rennen'] ?? 0)) . '</td>';
-        $html .= '<td class="num ddm-col-compact ddm-col-group-stats">' . esc_html((string)(int)($row['siege'] ?? 0)) . '</td>';
-        $html .= '<td class="num ddm-col-compact">' . esc_html((string)(int)($row['zweite'] ?? 0)) . '</td>';
-        $html .= '<td class="num ddm-col-compact">' . esc_html((string)(int)($row['dritte'] ?? 0)) . '</td>';
-        $html .= '<td class="num ddm-col-compact ddm-punkte-col"><strong>' . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
-        $html .= '<td class="num ddm-col-compact ddm-hide-mobile">' . esc_html(number_format((float)($row['punkte_pro_rennen'] ?? 0), 2, ',', '.')) . '</td>';
-        $html .= '<td class="ddm-col-titel">' . ddm_api_titel_html($row) . '</td>';
+        $html .= '<td class="center ddm-sticky-col ddm-col-compact" data-sort-value="' . esc_attr((string)$rang) . '">'
+            . ddm_api_pos_html($rang) . '</td>';
+        $html .= '<td class="ddm-col-text ddm-sticky-col-2" data-sort-value="' . esc_attr(ddm_api_sort_value_string((string)($row['name'] ?? ''))) . '">'
+            . esc_html((string)($row['name'] ?? '')) . '</td>';
+        $html .= '<td class="ddm-col-text ddm-hide-mobile" data-sort-value="' . esc_attr(ddm_api_sort_value_string((string)($row['team'] ?? ''))) . '">'
+            . esc_html((string)($row['team'] ?? '–')) . '</td>';
+        $html .= '<td class="num ddm-col-compact ddm-hide-mobile" data-sort-value="' . esc_attr((string)(int)($row['saisons'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['saisons'] ?? 0)) . '</td>';
+        $html .= '<td class="center ddm-col-compact ddm-hide-mobile ddm-hide-wide" data-sort-value="' . esc_attr((string)(int)($row['erste_saison'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['erste_saison'] ?? 0)) . '</td>';
+        $html .= '<td class="center ddm-col-compact ddm-hide-mobile ddm-hide-wide" data-sort-value="' . esc_attr((string)(int)($row['letzte_saison'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['letzte_saison'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['rennen'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['rennen'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-col-compact ddm-col-group-stats" data-sort-value="' . esc_attr((string)(int)($row['siege'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['siege'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['zweite'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['zweite'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['dritte'] ?? 0)) . '">'
+            . esc_html((string)(int)($row['dritte'] ?? 0)) . '</td>';
+        $html .= '<td class="num ddm-col-compact ddm-punkte-col" data-sort-value="' . esc_attr((string)(int)($row['punkte'] ?? 0)) . '"><strong>'
+            . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
+        $html .= '<td class="num ddm-col-compact ddm-hide-mobile" data-sort-value="' . esc_attr((string)(float)($row['punkte_pro_rennen'] ?? 0)) . '">'
+            . esc_html(number_format((float)($row['punkte_pro_rennen'] ?? 0), 2, ',', '.')) . '</td>';
+        $html .= '<td class="ddm-col-titel" data-sort-value="' . esc_attr((string)$titelSort) . '">'
+            . ddm_api_titel_html($row) . '</td>';
         $html .= '</tr>';
     }
 
-    $html .= ddm_api_table_end() . ddm_api_card_end() . '</div>';
+    $html .= ddm_api_table_end(true) . ddm_api_card_end() . '</div>';
 
     return $html;
 }
