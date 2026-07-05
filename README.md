@@ -288,9 +288,10 @@ Per FTP/SFTP oder Dateimanager des Hosters:
 ```
 wp-content/mu-plugins/ddm-api.php
 wp-content/mu-plugins/ddm-api.css
+wp-content/mu-plugins/assets/ddm-logo.png
 ```
 
-Quelle im Repository: `wordpress/mu-plugins/`
+Quelle im Repository: `wordpress/mu-plugins/` (Ordner `assets/` mit Logo mitkopieren)
 
 MU-Plugins werden automatisch geladen — **keine Aktivierung** im WordPress-Backend nötig. Der Ordner `mu-plugins` ggf. anlegen (`must-use plugins`).
 

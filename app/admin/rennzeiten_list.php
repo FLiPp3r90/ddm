@@ -98,8 +98,7 @@ document.getElementById('rennenSelect')?.addEventListener('change', function () 
 <?php endif; ?>
 
 <?php if ($ergebnisse !== []): ?>
-<div class="ddm-table-wrap">
-<div class="table-responsive">
+<div class="ddm-table-wrap"><div class="table-responsive">
 <table class="table table-striped table-hover ddm-table table-sm mb-0 ddm-table-results">
 <thead>
 <tr>

@@ -115,8 +115,7 @@ require __DIR__ . '/../includes/head.php';
 <div class="alert alert-info">Noch keine Rennen angelegt.</div>
 <?php else: ?>
 
-<div class="ddm-table-wrap">
-<div class="table-responsive">
+<div class="ddm-table-wrap"><div class="table-responsive">
 <table class="table table-striped table-hover ddm-table mb-0">
 <thead>
 <tr>

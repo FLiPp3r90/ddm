@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/ewige_wertung_data.php';
+require_once __DIR__ . '/branding.php';
 
 /**
  * @param list<array<string, mixed>> $standings
@@ -15,6 +16,12 @@ function ewigeWertungPdfHtml(array $standings, string $search, int $total): stri
             . ' (' . count($standings) . ' von ' . $total . ' Fahrern)';
     } else {
         $subtitle .= ' · ' . count($standings) . ' Fahrer';
+    }
+
+    $logoHtml = '';
+    $logoUri = ddmLogoDataUri();
+    if ($logoUri !== '') {
+        $logoHtml = '<div class="pdf-logo"><img src="' . $logoUri . '" alt="DDM"></div>';
     }
 
     $rowsHtml = '';
@@ -52,6 +59,8 @@ function ewigeWertungPdfHtml(array $standings, string $search, int $total): stri
         . '<style>
             @page { margin: 12mm 10mm; }
             body { font-family: DejaVu Sans, sans-serif; font-size: 8pt; color: #111; }
+            .pdf-logo { text-align: center; margin: 0 0 8px; }
+            .pdf-logo img { height: 42px; width: auto; }
             h1 { font-size: 14pt; margin: 0 0 4px; color: #1e3a8a; }
             p.meta { margin: 0 0 10px; color: #475569; font-size: 8pt; }
             table { width: 100%; border-collapse: collapse; }
@@ -62,6 +71,7 @@ function ewigeWertungPdfHtml(array $standings, string $search, int $total): stri
             td.strong { font-weight: bold; }
             tr:nth-child(even) td { background: #f8fafc; }
         </style></head><body>'
+        . $logoHtml
         . '<h1>Ewige Wertung</h1>'
         . '<p class="meta">' . $subtitle . '</p>'
         . '<table><thead><tr>'

@@ -27,8 +27,7 @@ require __DIR__ . '/../includes/head.php';
 
 <a href="users_edit.php" class="btn btn-success mb-3">+ Benutzer anlegen</a>
 
-<div class="ddm-table-wrap">
-<table class="table table-striped ddm-table">
+<div class="ddm-table-wrap"><table class="table table-striped ddm-table">
 <thead>
 <tr>
     <th>Benutzername</th>

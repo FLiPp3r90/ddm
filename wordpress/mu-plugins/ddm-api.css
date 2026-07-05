@@ -348,6 +348,28 @@
     padding: 1rem 1.25rem 0.85rem;
 }
 
+.ddm-api-card-brand {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.ddm-api-logo {
+    display: block;
+    height: auto;
+    max-width: 100%;
+}
+
+.ddm-api-logo-card {
+    max-height: 48px;
+    width: auto;
+    background: #fff;
+    border-radius: 8px;
+    padding: 0.2rem 0.45rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
 .ddm-api-card-title {
     margin: 0;
     font-size: 1.25rem;

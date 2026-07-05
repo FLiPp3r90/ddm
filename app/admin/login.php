@@ -41,7 +41,10 @@ require __DIR__ . '/../includes/head.php';
 <div class="row justify-content-center">
     <div class="col-md-5">
         <div class="card shadow-sm p-4">
-            <h2 class="mb-3">🔐 Admin-Login</h2>
+            <div class="text-center mb-3">
+                <?= ddmLogoHtml($baseHref, 'ddm-logo ddm-logo-login') ?>
+            </div>
+            <h2 class="mb-3 text-center">Admin-Login</h2>
             <p class="text-muted">Zugang zur Rennverwaltung (Backend)</p>
 
             <?php if ($error !== ''): ?>

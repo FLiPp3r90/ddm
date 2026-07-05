@@ -32,8 +32,7 @@ require __DIR__ . '/../includes/head.php';
 <div class="alert alert-info">Noch keine Ergebnisse vorhanden.</div>
 <?php else: ?>
 
-<div class="ddm-table-wrap">
-<div class="table-responsive">
+<div class="ddm-table-wrap"><div class="table-responsive">
 <table class="table table-striped table-hover ddm-table table-sm mb-0 ddm-table-ewig">
 <thead>
 <tr>

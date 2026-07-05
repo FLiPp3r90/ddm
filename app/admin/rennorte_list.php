@@ -27,8 +27,7 @@ require __DIR__ . '/../includes/head.php';
     Neuen Rennort anlegen
 </a>
 
-<div class="ddm-table-wrap">
-<div class="table-responsive">
+<div class="ddm-table-wrap"><div class="table-responsive">
 <table class="table table-striped table-hover ddm-table mb-0">
   <thead>
     <tr>

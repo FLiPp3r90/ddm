@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.4.5
+ * Version: 0.4.7
  */
 
 if (!defined('ABSPATH')) {
@@ -150,10 +150,50 @@ function ddm_api_titel_html(array $row): string
         . '</span>';
 }
 
+function ddm_api_logo_data_uri(): string
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+
+    foreach (['assets/ddm-logo.png', 'ddm-logo.png'] as $relativePath) {
+        $path = WPMU_PLUGIN_DIR . '/' . $relativePath;
+        if (!is_readable($path)) {
+            continue;
+        }
+
+        $data = file_get_contents($path);
+        if ($data === false) {
+            continue;
+        }
+
+        $cached = 'data:image/png;base64,' . base64_encode($data);
+        return $cached;
+    }
+
+    $cached = '';
+
+    return $cached;
+}
+
+function ddm_api_logo_html(string $class = 'ddm-api-logo'): string
+{
+    $src = ddm_api_logo_data_uri();
+    if ($src === '') {
+        return '';
+    }
+
+    return '<img src="' . esc_attr($src) . '" alt="Deutsche Dumper Meisterschaft" class="' . esc_attr($class) . '" width="320" height="80" decoding="async">';
+}
+
 function ddm_api_card_start(string $title): string
 {
+    $logo = ddm_api_logo_html('ddm-api-logo ddm-api-logo-card');
+
     return '<div class="ddm-api-card">'
         . '<div class="ddm-api-card-header">'
+        . ($logo !== '' ? '<div class="ddm-api-card-brand">' . $logo . '</div>' : '')
         . '<h3 class="ddm-api-card-title">' . esc_html($title) . '</h3>'
         . '<div class="ddm-api-racing-stripe" aria-hidden="true"></div>'
         . '</div>';

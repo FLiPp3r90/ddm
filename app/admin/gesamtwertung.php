@@ -66,8 +66,7 @@ require __DIR__ . '/../includes/head.php';
 <div class="alert alert-info">Für <?= (int)$jahr ?> sind noch keine Rennen angelegt.</div>
 <?php endif; ?>
 
-<div class="ddm-table-wrap">
-<div class="table-responsive">
+<div class="ddm-table-wrap"><div class="table-responsive">
 <table class="table table-striped table-hover ddm-table mb-0 ddm-table-gesamt">
 <thead>
 <tr>
