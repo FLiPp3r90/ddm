@@ -40,6 +40,34 @@ die() {
     exit 1
 }
 
+cp_a() {
+    local src="$1"
+    local dest="$2"
+
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+        log "cp -a $src -> $dest"
+        return
+    fi
+
+    cp -a "$src" "$dest"
+}
+
+should_skip_app_entry() {
+    local name="$1"
+
+    case "$name" in
+        .git|var)
+            return 0
+            ;;
+        vendor)
+            [[ "$WITH_VENDOR" -eq 0 ]]
+            return
+            ;;
+    esac
+
+    return 1
+}
+
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -d|--docroot)
@@ -82,25 +110,18 @@ if [[ -n "$WP_TARGET" ]]; then
     WP_TARGET="$(cd "$WP_TARGET" && pwd)"
 fi
 
-RSYNC_OPTS=(-a --delete --human-readable --stats)
-if [[ "$DRY_RUN" -eq 1 ]]; then
-    RSYNC_OPTS+=(--dry-run -v)
-fi
-
-APP_EXCLUDES=(
-    --exclude='.git/'
-    --exclude='var/'
-)
-
-if [[ "$WITH_VENDOR" -eq 0 ]]; then
-    APP_EXCLUDES+=(--exclude='vendor/')
-fi
-
 deploy_app() {
     log "Deploy App: $APP_SRC/ -> $DOCROOT/"
 
-    rsync "${RSYNC_OPTS[@]}" "${APP_EXCLUDES[@]}" \
-        "${APP_SRC}/" "${DOCROOT}/"
+    shopt -s dotglob nullglob
+    for entry in "$APP_SRC"/*; do
+        name="$(basename "$entry")"
+        if should_skip_app_entry "$name"; then
+            continue
+        fi
+        cp_a "$entry" "$DOCROOT/"
+    done
+    shopt -u dotglob nullglob
 
     if [[ "$WITH_VENDOR" -eq 1 ]]; then
         log "vendor/ wurde mitkopiert (--with-vendor)."
@@ -117,7 +138,7 @@ deploy_app() {
         composer install --no-dev --no-interaction --optimize-autoloader --working-dir="$DOCROOT"
     elif [[ -d "${APP_SRC}/vendor" ]]; then
         log "Composer nicht gefunden — vendor/ aus Quellprojekt kopieren."
-        rsync "${RSYNC_OPTS[@]}" "${APP_SRC}/vendor/" "${DOCROOT}/vendor/"
+        cp_a "${APP_SRC}/vendor" "$DOCROOT/"
     else
         die "Kein Composer und kein vendor/ im Quellprojekt. Bitte lokal „composer install“ ausführen oder --with-vendor nutzen."
     fi
@@ -126,15 +147,16 @@ deploy_app() {
 deploy_wordpress() {
     log "Deploy WordPress MU-Plugin: $WP_SRC/ -> $WP_TARGET/"
 
+    cp_a "$WP_SRC/ddm-api.php" "$WP_TARGET/"
+    cp_a "$WP_SRC/ddm-api.css" "$WP_TARGET/"
+
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+        log "cp -a $WP_SRC/assets/. -> $WP_TARGET/assets/"
+        return
+    fi
+
     mkdir -p "${WP_TARGET}/assets"
-
-    rsync "${RSYNC_OPTS[@]}" \
-        "${WP_SRC}/ddm-api.php" \
-        "${WP_SRC}/ddm-api.css" \
-        "${WP_TARGET}/"
-
-    rsync "${RSYNC_OPTS[@]}" \
-        "${WP_SRC}/assets/" "${WP_TARGET}/assets/"
+    cp -a "$WP_SRC/assets/." "$WP_TARGET/assets/"
 }
 
 verify_app() {

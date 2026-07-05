@@ -292,7 +292,7 @@ Für Updates auf dem Server steht `scripts/deploy.sh` bereit. Das **Document Roo
 
 Das Skript:
 
-- kopiert `app/` per **rsync** ins Ziel-Webroot (`--delete` entfernt veraltete Dateien dort)
+- kopiert `app/` per **`cp -a`** ins Ziel-Webroot (bestehende Dateien werden überschrieben)
 - führt **`composer install --no-dev`** im Ziel aus (falls Composer vorhanden)
 - deployt optional WordPress-Dateien (`ddm-api.php`, `ddm-api.css`, `assets/ddm-logo.png`)
 - **überschreibt `config.php` nicht** — die Datei liegt eine Ebene über dem Webroot
