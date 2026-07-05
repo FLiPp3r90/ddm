@@ -248,7 +248,8 @@ body {
 
 .ddm-table-wrap .table-responsive {
     margin-bottom: 0;
-    overflow-x: visible;
+    /* Kein eigener Scroll-Container – sonst klebt thead nicht an .ddm-table-wrap */
+    overflow: visible !important;
 }
 
 .ddm-table-wrap .table.ddm-table {
@@ -500,6 +501,8 @@ tr.pos3 > td:first-child {
     position: sticky;
     top: 0;
     z-index: 2;
+    background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
+    box-shadow: inset 0 -3px 0 var(--ddm-red);
 }
 
 .ddm-table-wrap .ddm-sticky-col {
@@ -510,12 +513,6 @@ tr.pos3 > td:first-child {
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
-.ddm-table-wrap thead .ddm-sticky-col {
-    top: 0;
-    z-index: 5;
-    background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
-}
-
 .ddm-table-wrap .ddm-sticky-col-2 {
     position: sticky;
     left: var(--ddm-sticky-offset, 3.25rem);
@@ -524,10 +521,32 @@ tr.pos3 > td:first-child {
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
-.ddm-table-wrap thead .ddm-sticky-col-2 {
+/* Eck-Kopfzellen: top + left in einer Regel */
+.ddm-table-wrap table.ddm-table thead th.ddm-sticky-col {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    overflow: visible;
+    background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
+    background-clip: padding-box;
+    box-shadow:
+        2px 0 4px rgba(0, 0, 0, 0.06),
+        inset 0 -3px 0 var(--ddm-red);
+}
+
+.ddm-table-wrap table.ddm-table thead th.ddm-sticky-col-2 {
+    position: sticky;
+    left: var(--ddm-sticky-offset, 3.25rem);
     top: 0;
     z-index: 4;
+    overflow: visible;
+    white-space: nowrap;
     background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
+    background-clip: padding-box;
+    box-shadow:
+        2px 0 4px rgba(0, 0, 0, 0.06),
+        inset 0 -3px 0 var(--ddm-red);
 }
 
 .table-striped > tbody > tr:nth-of-type(odd) > .ddm-sticky-col,
@@ -570,16 +589,24 @@ tr.pos3 > .ddm-sticky-col-2 {
 }
 
 .ddm-table-ewig {
-    --ddm-sticky-offset: 3rem;
+    --ddm-ewig-col-pos: 3.25rem;
+    --ddm-ewig-col-fahrer: 9rem;
+    --ddm-sticky-offset: var(--ddm-ewig-col-pos);
 }
 
 .ddm-table-ewig .ddm-sticky-col {
-    min-width: 3rem;
+    min-width: var(--ddm-ewig-col-pos);
+    max-width: var(--ddm-ewig-col-pos);
 }
 
 .ddm-table-ewig .ddm-sticky-col-2 {
-    min-width: 6.5rem;
+    min-width: var(--ddm-ewig-col-fahrer);
     white-space: nowrap;
+}
+
+.ddm-table-ewig thead th.ddm-sticky-col-2 {
+    left: var(--ddm-ewig-col-pos);
+    min-width: var(--ddm-ewig-col-fahrer);
 }
 
 .ddm-table-results {

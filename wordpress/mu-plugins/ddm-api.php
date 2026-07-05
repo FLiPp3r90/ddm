@@ -2,7 +2,7 @@
 /**
  * Plugin Name: DDM API
  * Description: Shortcodes für DDM-Daten aus der JSON-API (Tabellen-Ansicht).
- * Version: 0.4.7
+ * Version: 0.4.9
  */
 
 if (!defined('ABSPATH')) {
@@ -92,7 +92,8 @@ function ddm_api_enqueue_assets(): void
             margin-right: auto !important;
         }
         .ddm-api-table-wrap {
-            overflow-x: auto !important;
+            overflow: auto !important;
+            max-height: min(75vh, 900px) !important;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;

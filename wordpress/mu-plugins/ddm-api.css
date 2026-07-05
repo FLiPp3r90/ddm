@@ -60,7 +60,8 @@
     border: 1px solid var(--ddm-blue-soft);
     border-radius: 14px;
     box-shadow: 0 8px 24px rgba(30, 58, 138, 0.08);
-    overflow: hidden;
+    /* overflow: hidden bricht position: sticky in .ddm-api-table-wrap */
+    overflow: visible;
     width: 100%;
     max-width: 100%;
     margin: 0 auto;
@@ -276,8 +277,8 @@
 }
 
 .ddm-api-table-ewig {
-    --ddm-ewig-col-pos: 3.25rem;
-    --ddm-ewig-col-fahrer: 9rem;
+    --ddm-ewig-col-pos: 4.25rem;
+    --ddm-ewig-col-fahrer: 10rem;
     --ddm-sticky-offset: var(--ddm-ewig-col-pos);
 }
 
@@ -311,7 +312,7 @@
     max-width: var(--ddm-ewig-col-pos);
 }
 
-.ddm-api-table-ewig .ddm-sticky-col-2 {
+.ddm-api-table-ewig tbody .ddm-sticky-col-2 {
     left: var(--ddm-ewig-col-pos);
     min-width: var(--ddm-ewig-col-fahrer);
     max-width: var(--ddm-ewig-col-fahrer);
@@ -346,6 +347,7 @@
     background: linear-gradient(135deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 55%, var(--ddm-red) 100%);
     color: #fff;
     padding: 1rem 1.25rem 0.85rem;
+    border-radius: 14px 14px 0 0;
 }
 
 .ddm-api-card-brand {
@@ -447,7 +449,8 @@
 
 .ddm-api-wrap table.ddm-api-table thead th,
 .entry-content .ddm-api-wrap table.ddm-api-table thead th {
-    background: #f8fafc;
+    background-color: #f8fafc;
+    background-clip: padding-box;
     color: var(--ddm-blue-dark);
     font-weight: 700;
     font-size: 0.875rem;
@@ -457,6 +460,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
+    box-shadow: 0 2px 0 var(--ddm-blue-soft);
 }
 
 /* Kompakt: nur so breit wie der Zellinhalt (Zahlen, Platz, Rennort-Ergebnisse) */
@@ -522,12 +526,6 @@
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
-.ddm-api-table-wrap thead .ddm-sticky-col {
-    top: 0;
-    z-index: 5;
-    background-color: #f8fafc;
-}
-
 .ddm-api-table-wrap .ddm-sticky-col-2 {
     position: sticky;
     left: var(--ddm-sticky-offset, 3.25rem);
@@ -538,10 +536,49 @@
     box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
-.ddm-api-table-wrap thead .ddm-sticky-col-2 {
+/* Eck-Kopfzellen: top + left in einer Regel (Pos/Fahrer-Beschriftung bleibt sichtbar) */
+.ddm-api-table-wrap table.ddm-api-table thead th.ddm-sticky-col {
+    position: sticky;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    width: auto !important;
+    min-width: 3.25rem !important;
+    max-width: none;
+    overflow: visible;
+    background-color: #f8fafc;
+    background-clip: padding-box;
+    box-shadow:
+        2px 0 4px rgba(0, 0, 0, 0.06),
+        0 2px 0 var(--ddm-blue-soft);
+}
+
+.ddm-api-table-wrap table.ddm-api-table thead th.ddm-sticky-col-2 {
+    position: sticky;
+    left: var(--ddm-sticky-offset, 3.25rem);
     top: 0;
     z-index: 4;
+    width: auto !important;
+    min-width: 8rem !important;
+    max-width: none;
+    overflow: visible;
+    white-space: nowrap;
     background-color: #f8fafc;
+    background-clip: padding-box;
+    box-shadow:
+        2px 0 4px rgba(0, 0, 0, 0.06),
+        0 2px 0 var(--ddm-blue-soft);
+}
+
+.ddm-api-table-ewig thead th.ddm-sticky-col {
+    min-width: var(--ddm-ewig-col-pos) !important;
+    width: var(--ddm-ewig-col-pos) !important;
+}
+
+.ddm-api-table-ewig thead th.ddm-sticky-col-2 {
+    left: var(--ddm-ewig-col-pos);
+    min-width: var(--ddm-ewig-col-fahrer) !important;
+    width: var(--ddm-ewig-col-fahrer) !important;
 }
 
 .ddm-api-table tbody tr:nth-child(even) > .ddm-sticky-col,
