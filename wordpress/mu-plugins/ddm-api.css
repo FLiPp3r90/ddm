@@ -231,9 +231,10 @@
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    overflow-x: auto;
+    overflow: auto;
+    max-height: min(75vh, 900px);
     -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
+    overscroll-behavior: contain;
     scrollbar-gutter: stable;
 }
 
@@ -277,6 +278,7 @@
 .ddm-api-table-ewig {
     --ddm-ewig-col-pos: 3.25rem;
     --ddm-ewig-col-fahrer: 9rem;
+    --ddm-sticky-offset: var(--ddm-ewig-col-pos);
 }
 
 .ddm-api-table-ewig .ddm-col-text {
@@ -305,7 +307,6 @@
 }
 
 .ddm-api-table-ewig .ddm-sticky-col {
-    left: 0;
     min-width: var(--ddm-ewig-col-pos);
     max-width: var(--ddm-ewig-col-pos);
 }
@@ -317,6 +318,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap !important;
+}
+
+.ddm-api-table-gesamt,
+.ddm-api-table-results {
+    --ddm-sticky-offset: 3.25rem;
+}
+
+.ddm-api-table-gesamt .ddm-sticky-col-2,
+.ddm-api-table-results .ddm-sticky-col-2 {
+    min-width: 8rem;
+    max-width: 12rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .ddm-api-table-ewig thead th {
@@ -362,7 +377,8 @@
 }
 
 .ddm-api-table-wrap {
-    overflow-x: auto;
+    overflow: auto;
+    max-height: min(75vh, 900px);
     -webkit-overflow-scrolling: touch;
     padding: 0 1rem 1rem;
     width: 100%;
@@ -384,7 +400,7 @@
     display: table !important;
     margin-left: 0;
     margin-right: 0;
-    border-collapse: collapse;
+    border-collapse: separate;
     border-spacing: 0;
     font-size: 1.0625rem;
     background: #fff;
@@ -416,6 +432,9 @@
     text-transform: uppercase;
     letter-spacing: 0.03em;
     border-bottom: 2px solid var(--ddm-blue-soft);
+    position: sticky;
+    top: 0;
+    z-index: 2;
 }
 
 /* Kompakt: nur so breit wie der Zellinhalt (Zahlen, Platz, Rennort-Ergebnisse) */
@@ -471,42 +490,63 @@
     text-align: center;
 }
 
-/* Sticky Pos + Fahrer beim horizontalen Scrollen */
+/* Sticky Kopfzeile + Pos/Fahrer beim vertikalen und horizontalen Scrollen */
 .ddm-api-table-wrap .ddm-sticky-col {
     position: sticky;
     left: 0;
-    z-index: 2;
+    z-index: 3;
     min-width: 3.25rem;
-    background: inherit;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+    background-color: #fff;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
 .ddm-api-table-wrap thead .ddm-sticky-col {
-    z-index: 3;
-    background: #f8fafc;
+    top: 0;
+    z-index: 5;
+    background-color: #f8fafc;
 }
 
 .ddm-api-table-wrap .ddm-sticky-col-2 {
     position: sticky;
-    left: 3.25rem;
-    z-index: 2;
+    left: var(--ddm-sticky-offset, 3.25rem);
+    z-index: 3;
     min-width: 8rem;
     font-weight: 600;
-    background: inherit;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+    background-color: #fff;
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
 .ddm-api-table-wrap thead .ddm-sticky-col-2 {
-    z-index: 3;
-    background: #f8fafc;
+    top: 0;
+    z-index: 4;
+    background-color: #f8fafc;
+}
+
+.ddm-api-table tbody tr:nth-child(even) > .ddm-sticky-col,
+.ddm-api-table tbody tr:nth-child(even) > .ddm-sticky-col-2 {
+    background-color: #fff;
+}
+
+.ddm-api-table tbody tr:hover > .ddm-sticky-col,
+.ddm-api-table tbody tr:hover > .ddm-sticky-col-2 {
+    background-color: #f0f7ff;
 }
 
 .ddm-api-table tr.ddm-row-top1 .ddm-sticky-col,
-.ddm-api-table tr.ddm-row-top1 .ddm-sticky-col-2 { background: #fffbeb; }
+.ddm-api-table tr.ddm-row-top1 .ddm-sticky-col-2 { background-color: #fffbeb; }
 .ddm-api-table tr.ddm-row-top2 .ddm-sticky-col,
-.ddm-api-table tr.ddm-row-top2 .ddm-sticky-col-2 { background: #f8fafc; }
+.ddm-api-table tr.ddm-row-top2 .ddm-sticky-col-2 { background-color: #f8fafc; }
 .ddm-api-table tr.ddm-row-top3 .ddm-sticky-col,
-.ddm-api-table tr.ddm-row-top3 .ddm-sticky-col-2 { background: #fff7ed; }
+.ddm-api-table tr.ddm-row-top3 .ddm-sticky-col-2 { background-color: #fff7ed; }
+
+.ddm-api-table tr.ddm-row-top1:hover .ddm-sticky-col,
+.ddm-api-table tr.ddm-row-top1:hover .ddm-sticky-col-2,
+.ddm-api-table tr.ddm-row-top2:hover .ddm-sticky-col,
+.ddm-api-table tr.ddm-row-top2:hover .ddm-sticky-col-2,
+.ddm-api-table tr.ddm-row-top3:hover .ddm-sticky-col,
+.ddm-api-table tr.ddm-row-top3:hover .ddm-sticky-col-2 {
+    background-color: #f0f7ff;
+}
 
 .ddm-api-table-ewig .ddm-col-titel,
 .ddm-api-table-ewig th.ddm-col-titel,

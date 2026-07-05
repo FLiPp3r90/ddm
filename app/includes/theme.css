@@ -200,10 +200,10 @@ body {
     border: 1px solid #c7d9f5;
     border-radius: 14px;
     box-shadow: 0 8px 28px rgba(30, 58, 138, 0.08);
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: auto;
     width: fit-content;
     max-width: 100%;
+    max-height: min(75vh, 900px);
     margin-left: auto;
     margin-right: auto;
     -webkit-overflow-scrolling: touch;
@@ -459,30 +459,38 @@ tr.pos3 > td:first-child {
     cursor: not-allowed;
 }
 
-/* Sticky Spalten beim horizontalen Scrollen */
+/* Sticky Kopfzeile + erste Spalten (Pos, Fahrer) beim Scrollen */
+.ddm-table-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
 .ddm-table-wrap .ddm-sticky-col {
     position: sticky;
     left: 0;
-    z-index: 2;
+    z-index: 3;
     background-color: #fff;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
 .ddm-table-wrap thead .ddm-sticky-col {
-    z-index: 4;
+    top: 0;
+    z-index: 5;
     background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
 }
 
 .ddm-table-wrap .ddm-sticky-col-2 {
     position: sticky;
     left: var(--ddm-sticky-offset, 3.25rem);
-    z-index: 2;
+    z-index: 3;
     background-color: #fff;
-    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+    box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
 }
 
 .ddm-table-wrap thead .ddm-sticky-col-2 {
-    z-index: 3;
+    top: 0;
+    z-index: 4;
     background: linear-gradient(180deg, var(--ddm-blue-dark) 0%, var(--ddm-blue) 100%);
 }
 
