@@ -14,11 +14,11 @@ Gebaut mit **PHP 8+** und **MySQL 8** — ohne Framework, leicht auf LAMP oder D
 | **Rennen** | Termine anlegen, bearbeiten, als abgeschlossen markieren |
 | **Ergebnisse** | Zeiten (MM:SS:MI), Reifenstrafe, DNF; automatische Platzierung und Punkte |
 | **Gesamtwertung** | Saisonwertung nach abgeschlossenen Rennen, Jahr wählbar |
-| **Ewige Wertung** | Langzeit-Ranking inkl. Meister-/Vize-/Bronze-Titel |
+| **Ewige Wertung** | Langzeit-Ranking inkl. Meister-/Vize-/Bronze-Titel; Suche, Sortierung und PDF in WordPress |
 | **Saisons** | Saison abschließen → Titel zählen in der ewigen Wertung |
-| **Admin-Backend** | Geschützter Bereich unter `/admin/` mit Login und Benutzerverwaltung |
-| **JSON-API** | Read-only Endpunkte unter `/api/v1/` für externe Einbindung |
-| **WordPress** | Shortcodes für Tabellen-Ansichten (optional via Docker) |
+| **Admin-Backend** | Geschützter Bereich unter `/admin/` mit Login, Benutzerverwaltung und DDM-Branding |
+| **JSON-API** | Read-only Endpunkte unter `/api/v1/` für externe Einbindung (inkl. PDF-Export) |
+| **WordPress** | Shortcodes für Tabellen-Ansichten mit Logo, Filtern und Sortierung (optional via Docker) |
 
 ---
 
@@ -27,6 +27,7 @@ Gebaut mit **PHP 8+** und **MySQL 8** — ohne Framework, leicht auf LAMP oder D
 - **PHP 8.2** (Apache im Docker-Container, nginx + PHP-FPM beim Hoster, oder eingebauter Dev-Server)
 - **MySQL 8**
 - **Bootstrap 5** + gemeinsames Theme (`app/includes/theme.css`)
+- **dompdf** (PDF-Export der Ewigen Wertung, `composer install` in `app/`)
 - **WordPress 6.7** (optional, Port 8081) mit MU-Plugin `wordpress/mu-plugins/ddm-api.php`
 - **Docker Compose** — MySQL, DDM-App (Apache), WordPress, phpMyAdmin, Portainer
 
@@ -39,8 +40,11 @@ ddm/
 ├── config.php              # Zentrale Konfiguration (DB, Mail, Umgebung) — NICHT im Webroot
 ├── config.example.php      # Vorlage für lokale Einrichtung
 ├── config.docker.php       # Konfiguration für Docker-Compose
+├── scripts/
+│   └── deploy.sh           # Deployment ins Ziel-Webroot (--docroot)
 ├── app/                    # Webroot
 │   ├── .htaccess           # Zugriffsschutz (Apache)
+│   ├── assets/             # Logo u. a. (ddm-logo.png)
 │   ├── index.php           # Weiterleitung zum Admin-Login
 │   ├── admin/              # Geschütztes Backend (Login erforderlich)
 │   ├── api/v1/             # JSON-API (öffentlich, read-only)
@@ -49,7 +53,7 @@ ddm/
 ├── docker/
 │   ├── ddm/Dockerfile      # PHP 8.2 + Apache
 │   └── nginx/ddm-app.conf.example  # Entsprechung zu .htaccess für nginx
-├── wordpress/mu-plugins/   # WordPress-Shortcodes + CSS
+├── wordpress/mu-plugins/   # WordPress-Shortcodes, CSS, Logo (assets/)
 └── docker-compose.yml
 ```
 
@@ -67,6 +71,8 @@ Gesamte Umgebung starten:
 ```bash
 docker compose up -d
 ```
+
+WordPress mountet im Compose-Setup `ddm-api.php`, `ddm-api.css` und `wordpress/mu-plugins/assets/` — nach Logo- oder Plugin-Änderungen Container ggf. neu starten: `docker compose up -d wordpress`.
 
 | Dienst | URL | Beschreibung |
 |--------|-----|--------------|
@@ -90,6 +96,12 @@ Zusätzlich existiert der Service **`mysql-ddm`** (Port `3307`, DB `ddm`, User `
 
 Bestehendes Schema importieren, danach Migrationen aus `app/sql/` anwenden (siehe unten).
 
+**Composer-Abhängigkeiten** (dompdf für PDF) werden beim Docker-Build installiert. Lokal:
+
+```bash
+cd app && composer install
+```
+
 ---
 
 ## Quick Start (lokal ohne Docker)
@@ -106,10 +118,11 @@ cp config.example.php config.php
 
 MySQL starten und Schema importieren. Migrationen in `app/sql/` ausführen.
 
-### 3. App starten
+### 3. Abhängigkeiten & App starten
 
 ```bash
 cd app
+composer install
 php -S localhost:8080
 ```
 
@@ -175,11 +188,13 @@ Root `/` leitet zum Login weiter.
 
 Weitere Funktionen:
 
-- Admin-Benutzer anlegen, bearbeiten, deaktivieren
-- Login-Link per E-Mail (Token, einmalig gültig)
+- Admin-Benutzer anlegen, bearbeiten, deaktivieren (Initiales Passwort, Pflicht-Wechsel beim ersten Login)
 - Abgeschlossene Rennen (`Beendet = 1`) sind schreibgeschützt; „Rennen wieder öffnen“ im Admin möglich
+- Neues Rennen anlegen → Rücksprung zur Rennen-Liste
+- Ergebniserfassung Fahrer für Fahrer (Formular leert sich nach Speichern; bestehende Ergebnisse bleiben in der Tabelle)
 - **Rennteams (Vereine):** aktiv/inaktiv; nur aktive Teams bei der Fahrer-Zuordnung wählbar
 - **Eindeutigkeit:** Vereinsname unique; Kombination Vorname + Nachname + Verein unique pro Fahrer
+- **Branding:** DDM-Logo im Admin-Header und auf der Login-Seite
 
 Schema: `app/sql/schema_admin_users.sql` (+ Migration `schema_admin_users_v2.sql` für E-Mail/Token)
 
@@ -196,7 +211,8 @@ Read-only JSON-Endpunkte für WordPress, externe Clients oder Debugging:
 | Endpunkt | Parameter | Beschreibung |
 |----------|-----------|--------------|
 | `gesamtwertung.php` | `jahr` | Saisonwertung inkl. `jahre`, `orte`, `standings` |
-| `ewige_wertung.php` | — | Ewige Wertung |
+| `ewige_wertung.php` | `q` (optional) | Ewige Wertung; optional nach Fahrer/Team filtern |
+| `ewige_wertung_pdf.php` | `q` (optional) | PDF-Export der Ewigen Wertung |
 | `rennergebnisse.php` | `jahr`, `rennen` | Ergebnisse eines abgeschlossenen Rennens |
 | `renntermine.php` | `jahr` (optional, Standard: aktuelles Jahr) | Rennkalender mit Status |
 
@@ -214,9 +230,13 @@ Datenlogik liegt in `app/includes/*_data.php`.
 ## WordPress-Integration
 
 MU-Plugin: `wordpress/mu-plugins/ddm-api.php`  
-Styles: `wordpress/mu-plugins/ddm-api.css`
+Styles: `wordpress/mu-plugins/ddm-api.css`  
+Logo: `wordpress/mu-plugins/assets/ddm-logo.png` (wird in der Karten-Kopfzeile eingebunden)
 
-Im Docker-Compose wird WordPress mit `DDM_API_URL=http://ddm/api/v1` konfiguriert.
+Im Docker-Compose wird WordPress mit diesen Umgebungsvariablen konfiguriert:
+
+- `DDM_API_URL=http://ddm/api/v1` — serverseitiger API-Aufruf (Container-zu-Container)
+- `DDM_API_PUBLIC_URL=http://localhost:8080/api/v1` — öffentliche URL für Browser-Links (z. B. PDF-Download)
 
 **Produktion (Lehndorf Dumper Club):** `https://www.lehndorf-dumperclub.de/ddm-tool/api/v1/` — siehe `wordpress/wp-config-ddm.example.php`.
 
@@ -225,12 +245,14 @@ Im Docker-Compose wird WordPress mit `DDM_API_URL=http://ddm/api/v1` konfigurier
 | Shortcode | Beschreibung |
 |-----------|--------------|
 | `[ddm_gesamtwertung]` | Saisonwertung mit Jahr-Dropdown |
-| `[ddm_ewige_wertung]` | Ewige Wertung |
+| `[ddm_ewige_wertung]` | Ewige Wertung mit Suche, sortierbaren Spalten und PDF-Download |
 | `[ddm_rennergebnisse]` | Rennergebnisse mit Jahr- und Rennen-Dropdown |
-| `[ddm_renntermine]` | Renntermine der laufenden Saison (aktuelles Jahr) |
+| `[ddm_renntermine]` | Renntermine der laufenden Saison (aktuelles Jahr, automatisch) |
 
 Optionale Shortcode-Attribute: `jahr=""`, `rennen=""` (nur Gesamtwertung / Rennergebnisse)  
-Interaktive Filter setzen URL-Parameter: `ddm_gw_jahr`, `ddm_rg_jahr`, `ddm_rg_rennen`.
+Interaktive Filter setzen URL-Parameter: `ddm_ew_q`, `ddm_gw_jahr`, `ddm_rg_jahr`, `ddm_rg_rennen`.
+
+Tabellen: horizontales und vertikales Scrollen; Platz- und Fahrer-Spalten bleiben fixiert.
 
 ---
 
@@ -248,9 +270,36 @@ WordPress (z. B. www.lehndorf-dumperclub.de)
 
 DDM-App und WordPress können auf **demselben Server** oder **getrennt** (Subdomain, anderer Hoster) laufen. Voraussetzung: WordPress-Server muss die API-URL per HTTP(S) erreichen können.
 
+#### Deployment-Skript
+
+Für Updates auf dem Server steht `scripts/deploy.sh` bereit. Das **Document Root** wird per Parameter übergeben:
+
+```bash
+# Nur DDM-App
+./scripts/deploy.sh --docroot /home/user/ddm/app
+
+# DDM-App + WordPress MU-Plugin
+./scripts/deploy.sh \
+  -d /home/user/ddm/app \
+  -w /home/user/wordpress/wp-content/mu-plugins
+
+# Vorschau ohne Änderungen
+./scripts/deploy.sh -d /pfad/zum/webroot --dry-run
+
+# Ohne Composer auf dem Zielserver: vendor/ mitkopieren
+./scripts/deploy.sh -d /pfad/zum/webroot --with-vendor
+```
+
+Das Skript:
+
+- kopiert `app/` per **rsync** ins Ziel-Webroot (`--delete` entfernt veraltete Dateien dort)
+- führt **`composer install --no-dev`** im Ziel aus (falls Composer vorhanden)
+- deployt optional WordPress-Dateien (`ddm-api.php`, `ddm-api.css`, `assets/ddm-logo.png`)
+- **überschreibt `config.php` nicht** — die Datei liegt eine Ebene über dem Webroot
+
 #### Schritt 1 — DDM-App beim Hoster deployen
 
-1. Projekt hochladen (FTP, Git, Deploy-Tool).
+1. Projekt deployen — per Skript (empfohlen) oder manuell per FTP/Git.
 2. **Document Root** auf den Ordner `app/` zeigen lassen (nicht auf das gesamte Repository).
 3. `config.php` **eine Ebene über** `app/` ablegen (liegt im Repo neben `app/`, nicht im Webroot):
 
@@ -266,13 +315,15 @@ DDM-App und WordPress können auf **demselben Server** oder **getrennt** (Subdom
 4. `config.example.php` nach `config.php` kopieren und anpassen:
    - `db.*` — MySQL-Zugangsdaten des Hosters
    - `app.env` — `'prod'` für Produktion
-   - `app.base_url` — öffentliche URL der DDM-App (z. B. `https://rennen.deine-domain.de`) für Admin-Login-Links per E-Mail
+   - `app.base_url` — öffentliche URL der DDM-App (z. B. `https://rennen.deine-domain.de`)
 
-5. Datenbank importieren und Migrationen aus `app/sql/` ausführen.
+5. **`composer install --no-dev`** im Webroot ausführen (oder `./scripts/deploy.sh --with-vendor` nutzen).
 
-6. **Web-Zugriff absichern** — Apache: `app/.htaccess` ist im Repo enthalten; nginx: `docker/nginx/ddm-app.conf.example` anpassen (siehe Abschnitt **Web-Zugriff**).
+6. Datenbank importieren und Migrationen aus `app/sql/` ausführen.
 
-7. **Test im Browser** — diese URLs müssen JSON liefern:
+7. **Web-Zugriff absichern** — Apache: `app/.htaccess` ist im Repo enthalten; nginx: `docker/nginx/ddm-app.conf.example` anpassen (siehe Abschnitt **Web-Zugriff**).
+
+8. **Test im Browser** — diese URLs müssen JSON liefern:
 
    ```
    https://rennen.deine-domain.de/api/v1/gesamtwertung.php?jahr=2025
@@ -283,7 +334,7 @@ DDM-App und WordPress können auf **demselben Server** oder **getrennt** (Subdom
 
 #### Schritt 2 — MU-Plugin in WordPress kopieren
 
-Per FTP/SFTP oder Dateimanager des Hosters:
+Per Deploy-Skript (`--wordpress`) oder manuell per FTP/SFTP:
 
 ```
 wp-content/mu-plugins/ddm-api.php
@@ -305,7 +356,10 @@ Vor der Zeile `/* That's all, stop editing! */` einfügen:
 
 ```php
 define('DDM_API_URL', 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
+define('DDM_API_PUBLIC_URL', 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
 ```
+
+`DDM_API_PUBLIC_URL` ist die URL, die der **Browser** für Links (z. B. PDF) aufruft — meist identisch mit `DDM_API_URL`, bei Docker getrennt (siehe `docker-compose.yml`).
 
 Vorlage im Repo: `wordpress/wp-config-ddm.example.php`
 
@@ -364,6 +418,8 @@ Seite veröffentlichen und im Frontend prüfen.
 | „Ungültige API-Antwort“ / Timeout | API-URL im Browser testen; `DDM_API_URL` prüfen; HTTPS/HTTP konsistent |
 | Leere Tabelle | Noch keine abgeschlossenen Rennen / keine Daten für gewähltes Jahr |
 | Styling fehlt | `ddm-api.css` im Ordner `mu-plugins` vorhanden? |
+| Logo fehlt | `wp-content/mu-plugins/assets/ddm-logo.png` vorhanden? Container/Deploy: assets-Ordner mitkopieren |
+| PDF-Download leer / falsch | `DDM_API_PUBLIC_URL` setzen (Browser-URL der API, nicht die interne Docker-URL) |
 | Admin erreichbar, API nicht | Document Root muss `app/` sein; Pfad `/api/v1/` prüfen |
 | WordPress kann API nicht erreichen | Bei manchen Hostern blockiert `allow_url_fopen` / ausgehende HTTP — Support fragen oder API auf demselben Server betreiben |
 
@@ -377,7 +433,7 @@ Die Fehlermeldung im Frontend zeigt bei API-Problemen die aufgerufene URL an (kl
 | Subdomain | `rennen.domain.de` → `app/` | `www.domain.de` | `https://rennen.domain.de/api/v1` |
 | Unterverzeichnis | `domain.de/rennen/` → `app/` | `domain.de` | `https://domain.de/rennen/api/v1` |
 | Gleicher Server, zwei vHosts | eigenes vHost | eigenes vHost | öffentliche URL der DDM-App |
-| Docker lokal | `:8080` | `:8081` | wie in `docker-compose.yml` |
+| Docker lokal | `:8080` | `:8081` | `http://ddm/api/v1` (intern) + `DDM_API_PUBLIC_URL=http://localhost:8080/api/v1` |
 
 #### Sicherheit
 
@@ -482,6 +538,7 @@ Beim Speichern:
 2. **GZeit** = Zeit + (Reifen × 1 s), bei DNF Standardzeit
 3. Sortieren, **Pos** und **Punkte** vergeben (geteilte Plätze bei gleicher GZeit)
 4. Team-Snapshot über `rennzeiten.VereinID` (`schema_rennzeiten_verein.sql`)
+5. Neue Ergebnisse werden mit bestehenden zusammengeführt (Fahrer für Fahrer erfassen)
 
 ---
 
@@ -508,6 +565,9 @@ Alle Migrationen der Reihe nach ausführen; bei Unique-Indizes vorher Duplikate 
 ```
 app/
 ├── .htaccess                  # Zugriffsschutz (Apache)
+├── assets/
+│   └── ddm-logo.png           # Logo (Admin, PDF)
+├── composer.json              # dompdf für PDF-Export
 ├── index.php                  # Weiterleitung → admin/login.php
 ├── database.php               # DB-Verbindung (via .htaccess gesperrt)
 ├── admin/                     # Backend (Auth erforderlich)
@@ -517,13 +577,17 @@ app/
 │   ├── rennzeiten_list.php
 │   └── …
 ├── api/v1/                    # JSON-API (öffentlich)
+│   ├── ewige_wertung_pdf.php
+│   └── …
 ├── includes/
 │   ├── .htaccess              # blockiert direkten Zugriff auf *.php
 │   ├── bootstrap.php
 │   ├── app_config.php         # config.php laden
-│   ├── auth.php               # Admin-Session, Login-Token
+│   ├── auth.php               # Admin-Session
+│   ├── branding.php           # Logo-Hilfsfunktionen
 │   ├── mail.php               # E-Mail / Log-Transport
 │   ├── theme.css              # UI-Theme (öffentlich lesbar)
+│   ├── ewige_wertung_pdf.php
 │   ├── vereine_helper.php     # aktive Rennteams für Fahrer-Formular
 │   ├── nav-admin.php
 │   ├── rennzeiten_scoring.php
