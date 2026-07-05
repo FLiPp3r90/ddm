@@ -491,6 +491,7 @@ Beim Speichern:
 | `schema_rennen_beendet.sql` | Spalte `rennen.Beendet` |
 | `schema_saisons.sql` | Saison-Abschluss |
 | `schema_rennzeiten_verein.sql` | Team-Snapshot in Ergebnissen |
+| `schema_rennzeiten_drop_punkte2.sql` | Legacy-Spalte `rennzeiten.Punkte2` entfernen |
 | `schema_admin_users.sql` | Admin-Benutzer (Initial: admin/changeme) |
 | `schema_admin_users_v2.sql` | E-Mail, Login-Token, Pflicht-Passwortwechsel |
 | `schema_personal_unique_fahrer_team.sql` | Unique: Vorname + Nachname + Verein (`personal`) |
