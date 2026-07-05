@@ -77,7 +77,41 @@ function ewigeWertungLoad(mysqli $mysqli): array
         ];
     }
 
-    return ewigeWertungApplyRanking($rows);
+    $rows = ewigeWertungApplyRanking($rows);
+
+    return $rows;
+}
+
+/**
+ * @param list<array<string, mixed>> $rows
+ * @return list<array<string, mixed>>
+ */
+function ewigeWertungFilterRows(array $rows, string $search): array
+{
+    $search = trim($search);
+    if ($search === '') {
+        return $rows;
+    }
+
+    $needle = mb_strtolower($search);
+
+    return array_values(array_filter($rows, static function (array $row) use ($needle): bool {
+        $haystacks = [
+            (string)($row['vorname'] ?? ''),
+            (string)($row['nachname'] ?? ''),
+            (string)($row['name'] ?? ''),
+            trim((string)($row['nachname'] ?? '') . ' ' . (string)($row['vorname'] ?? '')),
+            (string)($row['team'] ?? ''),
+        ];
+
+        foreach ($haystacks as $haystack) {
+            if ($haystack !== '' && mb_strpos(mb_strtolower($haystack), $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }));
 }
 
 /**

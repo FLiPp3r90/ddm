@@ -6,8 +6,14 @@ require_once __DIR__ . '/../../includes/api_helpers.php';
 require_once __DIR__ . '/../../includes/ewige_wertung_data.php';
 
 try {
-    $standings = ewigeWertungLoad($mysqli);
+    $search = trim((string)($_GET['q'] ?? ''));
+    $all = ewigeWertungLoad($mysqli);
+    $standings = ewigeWertungFilterRows($all, $search);
+
     apiJsonResponse([
+        'q' => $search,
+        'total' => count($all),
+        'count' => count($standings),
         'standings' => $standings,
     ]);
 } catch (RuntimeException $e) {

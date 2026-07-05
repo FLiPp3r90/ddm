@@ -9,14 +9,50 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+add_filter('query_vars', static function (array $vars): array {
+    $vars[] = 'ddm_ew_q';
+    $vars[] = 'ddm_gw_jahr';
+    $vars[] = 'ddm_rg_jahr';
+    $vars[] = 'ddm_rg_rennen';
+
+    return $vars;
+});
+
 /** Produktion Lehndorf — wird genutzt, wenn wp-config/Env nicht greifen. Docker: DDM_API_URL=http://ddm/api/v1 setzen. */
 if (!defined('DDM_API_URL')) {
-    define('DDM_API_URL', 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1');
+    $apiUrlFromEnv = getenv('DDM_API_URL');
+    if (!is_string($apiUrlFromEnv) || $apiUrlFromEnv === '') {
+        $apiUrlFromEnv = $_ENV['DDM_API_URL'] ?? $_SERVER['DDM_API_URL'] ?? '';
+    }
+    if (is_string($apiUrlFromEnv) && $apiUrlFromEnv !== '') {
+        define('DDM_API_URL', $apiUrlFromEnv);
+    }
 }
 
 function ddm_api_default_base_url(): string
 {
     return 'https://www.lehndorf-dumperclub.de/ddm-tool/api/v1';
+}
+
+function ddm_api_query_param(string $name, string $default = ''): string
+{
+    $value = get_query_var($name, $default);
+    if (is_string($value) && $value !== '') {
+        return trim($value);
+    }
+
+    if (isset($_GET[$name]) && (is_string($_GET[$name]) || is_numeric($_GET[$name]))) {
+        return trim((string)$_GET[$name]);
+    }
+
+    if (!empty($_SERVER['QUERY_STRING']) && is_string($_SERVER['QUERY_STRING'])) {
+        parse_str($_SERVER['QUERY_STRING'], $params);
+        if (isset($params[$name]) && (is_string($params[$name]) || is_numeric($params[$name]))) {
+            return trim((string)$params[$name]);
+        }
+    }
+
+    return $default;
 }
 
 function ddm_api_enqueue_assets(): void
@@ -140,8 +176,25 @@ function ddm_api_enqueue_filter_script(): void
         if (is_admin()) {
             return;
         }
-        echo '<script>(function(){document.querySelectorAll(".ddm-api-filter select[data-ddm-param]").forEach(function(sel){sel.addEventListener("change",function(){var url=new URL(window.location.href);url.searchParams.set(this.dataset.ddmParam,this.value);if(this.dataset.ddmClearRennen==="1"){url.searchParams.delete("ddm_rg_rennen");}window.location.href=url.toString();});});document.querySelectorAll(".ddm-api-table-wrap").forEach(function(w){w.scrollLeft=0;});})();</script>';
+        echo '<script>(function(){document.querySelectorAll(".ddm-api-filter select[data-ddm-param]").forEach(function(sel){sel.addEventListener("change",function(){var url=new URL(window.location.href);url.searchParams.set(this.dataset.ddmParam,this.value);if(this.dataset.ddmClearRennen==="1"){url.searchParams.delete("ddm_rg_rennen");}window.location.href=url.toString();});});document.querySelectorAll(".ddm-api-search-form").forEach(function(form){form.addEventListener("submit",function(e){e.preventDefault();var input=form.querySelector("input[type=search]");if(!input){return;}var url=new URL(window.location.href);var val=input.value.trim();if(val){url.searchParams.set(input.name,val);}else{url.searchParams.delete(input.name);}window.location.href=url.toString();});});document.querySelectorAll(".ddm-api-table-wrap").forEach(function(w){w.scrollLeft=0;});})();</script>';
     }, 20);
+}
+
+function ddm_api_current_page_url(): string
+{
+    if (is_singular()) {
+        $permalink = get_permalink(get_queried_object_id());
+        if (is_string($permalink) && $permalink !== '') {
+            return $permalink;
+        }
+    }
+
+    global $wp;
+    if (isset($wp) && $wp instanceof WP) {
+        return home_url(add_query_arg([], $wp->request));
+    }
+
+    return home_url('/');
 }
 
 function ddm_api_year_filter_html(string $paramName, array $jahre, int $selected, bool $clearRennen = false): string
@@ -203,6 +256,29 @@ function ddm_api_rennen_filter_html(string $paramName, array $rennen, int $selec
 function ddm_api_filters_html(string $html): string
 {
     return '<div class="ddm-api-filters">' . $html . '</div>';
+}
+
+function ddm_api_search_filter_html(string $paramName, string $value, string $placeholder): string
+{
+    ddm_api_enqueue_filter_script();
+
+    $actionUrl = ddm_api_current_page_url();
+    $resetUrl = remove_query_arg($paramName, $actionUrl);
+
+    $html = '<form method="get" action="' . esc_url($actionUrl) . '" class="ddm-api-search-form">';
+    $html .= '<div class="ddm-api-filter ddm-api-filter-search">';
+    $html .= '<label for="' . esc_attr($paramName) . '">Suchen</label>';
+    $html .= '<div class="ddm-api-search-row">';
+    $html .= '<input type="search" id="' . esc_attr($paramName) . '" name="' . esc_attr($paramName) . '"'
+        . ' class="ddm-api-search-input" value="' . esc_attr($value) . '"'
+        . ' placeholder="' . esc_attr($placeholder) . '">';
+    $html .= '<button type="submit" class="ddm-api-search-btn">Suchen</button>';
+    if ($value !== '') {
+        $html .= '<a href="' . esc_url($resetUrl) . '" class="ddm-api-search-reset">Zurücksetzen</a>';
+    }
+    $html .= '</div></div></form>';
+
+    return $html;
 }
 
 function ddm_api_base_url(): string
@@ -488,12 +564,29 @@ function ddm_api_render_ewige_wertung(array $data): string
 {
     ddm_api_enqueue_assets();
 
+    $search = trim((string)($data['q'] ?? ''));
+    $total = (int)($data['total'] ?? 0);
+    $count = (int)($data['count'] ?? 0);
+
     $html = '<div class="ddm-api-wrap ddm-api-wide ddm-api-ewige-wertung">';
     $html .= ddm_api_card_start('Ewige Wertung');
+    $html .= ddm_api_filters_html(
+        ddm_api_search_filter_html('ddm_ew_q', $search, 'Vorname, Nachname oder Team')
+    );
+
+    if ($search !== '') {
+        $html .= '<p class="ddm-api-lead ddm-api-search-meta">'
+            . esc_html((string)$count) . ' Treffer für „'
+            . esc_html($search) . '“'
+            . ($total > 0 ? ' (von ' . esc_html((string)$total) . ' Fahrern)' : '')
+            . '</p>';
+    }
 
     $standings = $data['standings'] ?? [];
     if ($standings === []) {
-        $html .= '<p class="ddm-api-lead">Noch keine Ergebnisse vorhanden.</p>';
+        $html .= '<p class="ddm-api-lead">'
+            . ($search !== '' ? 'Keine Fahrer gefunden.' : 'Noch keine Ergebnisse vorhanden.')
+            . '</p>';
         $html .= ddm_api_card_end() . '</div>';
         return $html;
     }
@@ -631,9 +724,8 @@ add_shortcode('ddm_gesamtwertung', function (array $atts): string {
     $aktuellesJahr = (string)gmdate('Y');
     $atts = shortcode_atts(['jahr' => $aktuellesJahr], $atts, 'ddm_gesamtwertung');
 
-    $jahr = isset($_GET['ddm_gw_jahr'])
-        ? (int)$_GET['ddm_gw_jahr']
-        : (int)$atts['jahr'];
+    $gwJahr = ddm_api_query_param('ddm_gw_jahr');
+    $jahr = $gwJahr !== '' ? (int)$gwJahr : (int)$atts['jahr'];
 
     $data = ddm_api_fetch('gesamtwertung.php?jahr=' . rawurlencode((string)$jahr));
 
@@ -645,7 +737,14 @@ add_shortcode('ddm_gesamtwertung', function (array $atts): string {
 });
 
 add_shortcode('ddm_ewige_wertung', function (): string {
-    $data = ddm_api_fetch('ewige_wertung.php');
+    $search = ddm_api_query_param('ddm_ew_q');
+
+    $endpoint = 'ewige_wertung.php';
+    if ($search !== '') {
+        $endpoint .= '?q=' . rawurlencode($search);
+    }
+
+    $data = ddm_api_fetch($endpoint);
 
     if (isset($data['error'])) {
         return ddm_api_error_html($data);
@@ -661,14 +760,14 @@ add_shortcode('ddm_rennergebnisse', function (array $atts): string {
         'rennen' => '',
     ], $atts, 'ddm_rennergebnisse');
 
-    $jahr = isset($_GET['ddm_rg_jahr'])
-        ? (int)$_GET['ddm_rg_jahr']
-        : (int)$atts['jahr'];
+    $rgJahr = ddm_api_query_param('ddm_rg_jahr');
+    $jahr = $rgJahr !== '' ? (int)$rgJahr : (int)$atts['jahr'];
 
     $endpoint = 'rennergebnisse.php?jahr=' . rawurlencode((string)$jahr);
 
-    if (isset($_GET['ddm_rg_rennen'])) {
-        $endpoint .= '&rennen=' . rawurlencode((string)(int)$_GET['ddm_rg_rennen']);
+    $rgRennen = ddm_api_query_param('ddm_rg_rennen');
+    if ($rgRennen !== '') {
+        $endpoint .= '&rennen=' . rawurlencode((string)(int)$rgRennen);
     } elseif ($atts['rennen'] !== '') {
         $endpoint .= '&rennen=' . rawurlencode($atts['rennen']);
     }

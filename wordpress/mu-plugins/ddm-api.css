@@ -124,6 +124,70 @@
     cursor: not-allowed;
 }
 
+.ddm-api-filter-search {
+    min-width: min(100%, 24rem);
+    flex: 2 1 24rem;
+}
+
+.ddm-api-search-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.ddm-api-search-input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    color: #1e293b;
+    background-color: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
+
+.ddm-api-search-input:focus {
+    outline: none;
+    border-color: var(--ddm-blue-light);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.ddm-api-search-btn {
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--ddm-blue);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.ddm-api-search-btn:hover {
+    background: var(--ddm-blue-dark);
+}
+
+.ddm-api-search-reset {
+    font-size: 0.9375rem;
+    color: var(--ddm-blue-dark);
+    text-decoration: none;
+}
+
+.ddm-api-search-reset:hover {
+    text-decoration: underline;
+}
+
+.ddm-api-search-meta {
+    padding: 0 1.25rem;
+    margin-bottom: 0.25rem !important;
+}
+
+.ddm-api-search-form {
+    width: 100%;
+}
+
 .ddm-col-zeit {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
