@@ -378,12 +378,6 @@
     min-width: 3.25rem;
 }
 
-.ddm-api-table-results th.ddm-col-text,
-.ddm-api-table-results td.ddm-col-text {
-    min-width: 5.5rem;
-    max-width: 10rem;
-}
-
 .ddm-api-table-ewig thead th {
     white-space: nowrap;
 }
@@ -839,9 +833,9 @@
         min-width: 3rem;
     }
 
-    .ddm-api-table-results th.ddm-col-text,
-    .ddm-api-table-results td.ddm-col-text {
-        min-width: 4.75rem;
-        max-width: 7.5rem;
+    .ddm-api-table-results th.ddm-col-text:not(.ddm-sticky-col-2),
+    .ddm-api-table-results td.ddm-col-text:not(.ddm-sticky-col-2) {
+        min-width: 6rem;
+        max-width: 9.5rem;
     }
 }

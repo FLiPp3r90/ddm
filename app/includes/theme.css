@@ -757,8 +757,8 @@ tr.pos3 > .ddm-sticky-col-2 {
 
     .ddm-table-results th.wrap,
     .ddm-table-results td.wrap {
-        min-width: 4.75rem;
-        max-width: 7.5rem;
+        min-width: 6rem;
+        max-width: 9.5rem;
     }
 
     .ddm-table-results th.num,
