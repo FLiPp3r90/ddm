@@ -683,6 +683,9 @@ tr.pos3 > .ddm-sticky-col-2 {
 .ddm-table-results td.wrap {
     min-width: 5.5rem;
     max-width: 10rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .ddm-col-zeit {
