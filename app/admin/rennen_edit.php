@@ -24,7 +24,7 @@ $rennenID = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $isNew = $rennenID <= 0;
 
 $isErgebnissePost = $_SERVER['REQUEST_METHOD'] === 'POST'
-    && (isset($_POST['save']) || isset($_POST['delete_id']) || isset($_POST['toggle_beendet']));
+    && (isset($_POST['save']) || isset($_POST['delete_id']) || isset($_POST['toggle_beendet']) || isset($_POST['edit_save']));
 
 if (!$isNew && $isErgebnissePost) {
     if (!defined('RENZEITEN_EMBEDDED')) {

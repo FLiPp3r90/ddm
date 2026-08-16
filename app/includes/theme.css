@@ -326,6 +326,33 @@ body {
     width: 1%;
 }
 
+.ddm-action-buttons {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.ddm-action-buttons form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.btn.ddm-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    line-height: 1;
+}
+
+.btn.ddm-btn-icon .bi {
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
 .table.ddm-table td.empty-row {
     text-align: center;
     color: #64748b;
