@@ -239,12 +239,21 @@
     scrollbar-gutter: stable;
 }
 
-/* Schmal: volle Kartenbreite */
+/* Renntermine: volle Kartenbreite */
 .ddm-api-renntermine .ddm-api-wrap table.ddm-api-table,
-.ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table,
-.entry-content .ddm-api-renntermine table.ddm-api-table,
-.entry-content .ddm-api-rennergebnisse table.ddm-api-table {
+.entry-content .ddm-api-renntermine table.ddm-api-table {
     width: 100% !important;
+    min-width: 100% !important;
+    max-width: none !important;
+    table-layout: auto !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+/* Rennergebnisse: bei vielen Spalten horizontal scrollen */
+.ddm-api-rennergebnisse .ddm-api-wrap table.ddm-api-table,
+.entry-content .ddm-api-rennergebnisse table.ddm-api-table {
+    width: max-content !important;
     min-width: 100% !important;
     max-width: none !important;
     table-layout: auto !important;
@@ -323,16 +332,56 @@
 
 .ddm-api-table-gesamt,
 .ddm-api-table-results {
-    --ddm-sticky-offset: 3.25rem;
+    --ddm-results-col-pos: 3.25rem;
+    --ddm-results-col-fahrer: 8rem;
+    --ddm-sticky-offset: var(--ddm-results-col-pos);
+}
+
+.ddm-api-table-gesamt .ddm-sticky-col,
+.ddm-api-table-results .ddm-sticky-col {
+    min-width: var(--ddm-results-col-pos);
+    max-width: var(--ddm-results-col-pos);
+    width: var(--ddm-results-col-pos);
+    box-sizing: border-box;
+}
+
+.ddm-api-table-wrap table.ddm-api-table thead th.ddm-sticky-col {
+    min-width: var(--ddm-results-col-pos) !important;
+    width: var(--ddm-results-col-pos) !important;
 }
 
 .ddm-api-table-gesamt .ddm-sticky-col-2,
 .ddm-api-table-results .ddm-sticky-col-2 {
-    min-width: 8rem;
+    left: var(--ddm-results-col-pos);
+    min-width: var(--ddm-results-col-fahrer);
     max-width: 12rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.ddm-api-table-wrap table.ddm-api-table thead th.ddm-sticky-col-2 {
+    left: var(--ddm-results-col-pos);
+    min-width: var(--ddm-results-col-fahrer) !important;
+}
+
+.ddm-api-table-results th.ddm-col-zeit,
+.ddm-api-table-results td.ddm-col-zeit {
+    text-align: right;
+    min-width: 5.5rem;
+    white-space: nowrap !important;
+    word-break: normal;
+}
+
+.ddm-api-table-results th.num,
+.ddm-api-table-results td.num {
+    min-width: 3.25rem;
+}
+
+.ddm-api-table-results th.ddm-col-text,
+.ddm-api-table-results td.ddm-col-text {
+    min-width: 5.5rem;
+    max-width: 10rem;
 }
 
 .ddm-api-table-ewig thead th {
@@ -751,5 +800,48 @@
     .ddm-api-table th,
     .ddm-api-table td {
         padding: 0.45rem 0.5rem;
+        font-size: 0.84rem;
+        line-height: 1.25;
+        vertical-align: middle;
+    }
+
+    .ddm-api-table thead th {
+        font-size: 0.68rem;
+        line-height: 1.2;
+    }
+
+    .ddm-api-table .num,
+    .ddm-api-table .center,
+    .ddm-api-table .ddm-col-zeit,
+    .ddm-api-table .ddm-col-compact {
+        white-space: nowrap !important;
+        word-break: normal;
+    }
+
+    .ddm-api-table-results,
+    .ddm-api-table-gesamt {
+        --ddm-results-col-pos: 2.6rem;
+        --ddm-results-col-fahrer: 6.75rem;
+    }
+
+    .ddm-api-table-results .ddm-sticky-col-2,
+    .ddm-api-table-gesamt .ddm-sticky-col-2 {
+        max-width: var(--ddm-results-col-fahrer);
+    }
+
+    .ddm-api-table-results th.ddm-col-zeit,
+    .ddm-api-table-results td.ddm-col-zeit {
+        min-width: 5rem;
+    }
+
+    .ddm-api-table-results th.num,
+    .ddm-api-table-results td.num {
+        min-width: 3rem;
+    }
+
+    .ddm-api-table-results th.ddm-col-text,
+    .ddm-api-table-results td.ddm-col-text {
+        min-width: 4.75rem;
+        max-width: 7.5rem;
     }
 }

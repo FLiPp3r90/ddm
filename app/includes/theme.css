@@ -637,16 +637,52 @@ tr.pos3 > .ddm-sticky-col-2 {
 }
 
 .ddm-table-results {
-    --ddm-sticky-offset: 3rem;
+    --ddm-results-col-pos: 3.25rem;
+    --ddm-results-col-fahrer: 8rem;
+    --ddm-sticky-offset: var(--ddm-results-col-pos);
 }
 
 .ddm-table-results .ddm-sticky-col {
-    min-width: 3rem;
+    min-width: var(--ddm-results-col-pos);
+    max-width: var(--ddm-results-col-pos);
+    width: var(--ddm-results-col-pos);
+    box-sizing: border-box;
+}
+
+.ddm-table-results thead th.ddm-sticky-col {
+    min-width: var(--ddm-results-col-pos);
+    width: var(--ddm-results-col-pos);
 }
 
 .ddm-table-results .ddm-sticky-col-2 {
-    min-width: 6.5rem;
+    left: var(--ddm-results-col-pos);
+    min-width: var(--ddm-results-col-fahrer);
+    max-width: 12rem;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ddm-table-results thead th.ddm-sticky-col-2 {
+    left: var(--ddm-results-col-pos);
+    min-width: var(--ddm-results-col-fahrer);
+}
+
+.ddm-table-results th.ddm-col-zeit,
+.ddm-table-results td.ddm-col-zeit {
+    text-align: right;
+    min-width: 5.5rem;
+}
+
+.ddm-table-results th.num,
+.ddm-table-results td.num {
+    white-space: nowrap;
+}
+
+.ddm-table-results th.wrap,
+.ddm-table-results td.wrap {
+    min-width: 5.5rem;
+    max-width: 10rem;
 }
 
 .ddm-col-zeit {
@@ -675,14 +711,64 @@ tr.pos3 > .ddm-sticky-col-2 {
         font-size: 1.35rem;
     }
 
+    .ddm-table-wrap {
+        width: 100%;
+        border-radius: 12px;
+    }
+
     .table.ddm-table thead th,
     .table.ddm-table tbody td {
-        padding: 0.55rem 0.65rem;
-        font-size: 0.88rem;
+        padding: 0.5rem 0.55rem;
+        font-size: 0.84rem;
+        vertical-align: middle;
     }
 
     .table.ddm-table thead th {
-        font-size: 0.72rem;
+        font-size: 0.68rem;
+        line-height: 1.2;
+    }
+
+    .table.ddm-table th.num,
+    .table.ddm-table td.num,
+    .table.ddm-table th.center,
+    .table.ddm-table td.center,
+    .table.ddm-table .ddm-col-zeit {
+        white-space: nowrap;
+        word-break: normal;
+    }
+
+    .table.ddm-table .ddm-col-zeit {
+        min-width: 5.25rem;
+        text-align: right;
+    }
+
+    .table.ddm-table thead th.ddm-col-zeit {
+        text-align: right;
+    }
+
+    .ddm-table-results {
+        --ddm-results-col-pos: 2.6rem;
+        --ddm-results-col-fahrer: 6.75rem;
+    }
+
+    .ddm-table-results .ddm-sticky-col-2 {
+        max-width: var(--ddm-results-col-fahrer);
+    }
+
+    .ddm-table-results th.wrap,
+    .ddm-table-results td.wrap {
+        min-width: 4.75rem;
+        max-width: 7.5rem;
+    }
+
+    .ddm-table-results th.num,
+    .ddm-table-results td.num {
+        min-width: 3.1rem;
+    }
+
+    .ddm-table-results th.ddm-col-zeit,
+    .ddm-table-results td.ddm-col-zeit {
+        min-width: 5rem;
     }
 
     .pos-1,

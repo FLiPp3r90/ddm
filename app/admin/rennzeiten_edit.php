@@ -880,14 +880,14 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endif; ?>
 
 <div class="ddm-table-wrap"><div class="table-responsive">
-<table class="table table-striped table-hover ddm-table mb-0">
+<table class="table table-striped table-hover ddm-table table-sm mb-0 ddm-table-results">
 <thead>
 <tr>
-    <th class="center">Pos</th>
-    <th>Fahrer</th>
-    <th>Team</th>
-    <th>Zeit</th>
-    <th>Gesamt</th>
+    <th class="center ddm-sticky-col">Pos</th>
+    <th class="ddm-sticky-col-2">Fahrer</th>
+    <th class="wrap">Team</th>
+    <th class="ddm-col-zeit">Zeit</th>
+    <th class="ddm-col-zeit">Gesamt</th>
     <th class="num">Reifen</th>
     <th class="num">Punkte</th>
     <?php if ($ergebnisseBearbeitbar): ?>
@@ -967,11 +967,11 @@ document.addEventListener('DOMContentLoaded', () => {
 </tr>
 <?php else: ?>
 <tr>
-    <td class="center num"><?= (int)$r['Pos'] ?></td>
-    <td><?= htmlspecialchars($fahrerName) ?></td>
+    <td class="center num ddm-sticky-col"><?= (int)$r['Pos'] ?></td>
+    <td class="ddm-sticky-col-2"><?= htmlspecialchars($fahrerName) ?></td>
     <td class="wrap"><?= htmlspecialchars($r['Team'] ?? '-') ?></td>
-    <td><?= rennzeitenFormatResultZeit($r['Zeit'], $ausfall) ?></td>
-    <td><?= rennzeitenFormatResultZeit($r['GZeit'], $ausfall) ?></td>
+    <td class="ddm-col-zeit"><?= rennzeitenFormatResultZeit($r['Zeit'], $ausfall) ?></td>
+    <td class="ddm-col-zeit"><?= rennzeitenFormatResultZeit($r['GZeit'], $ausfall) ?></td>
     <td class="num"><?= $ausfall ? '-' : (int)$r['Reifen'] ?></td>
     <td class="num"><strong><?= (int)$r['Punkte'] ?></strong></td>
     <?php if ($ergebnisseBearbeitbar): ?>
