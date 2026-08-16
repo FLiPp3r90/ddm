@@ -747,20 +747,9 @@
     border-radius: 8px;
 }
 
-@media (max-width: 1280px) {
-    .ddm-api-table-ewig .ddm-hide-wide {
-        display: none !important;
-    }
-}
-
 @media (max-width: 768px) {
     .ddm-api-table th,
     .ddm-api-table td {
         padding: 0.45rem 0.5rem;
-    }
-
-    .ddm-api-table-ewig .ddm-hide-mobile,
-    .ddm-api-table-results .ddm-hide-mobile {
-        display: none;
     }
 }

@@ -711,16 +711,16 @@ function ddm_api_render_ewige_wertung(array $data): string
     $html .= ddm_api_table_start([
         ['label' => 'Pos', 'class' => 'center ddm-sticky-col ddm-col-compact', 'sort' => 'number'],
         ['label' => 'Fahrer', 'class' => 'ddm-col-text ddm-sticky-col-2', 'sort' => 'text'],
-        ['label' => 'Team', 'class' => 'ddm-col-text ddm-hide-mobile', 'sort' => 'text'],
-        ['label' => 'Saisons', 'class' => 'num ddm-col-compact ddm-hide-mobile', 'sort' => 'number'],
-        ['label' => 'Erste', 'class' => 'center ddm-col-compact ddm-hide-mobile ddm-hide-wide', 'sort' => 'number'],
-        ['label' => 'Letzte', 'class' => 'center ddm-col-compact ddm-hide-mobile ddm-hide-wide', 'sort' => 'number'],
+        ['label' => 'Team', 'class' => 'ddm-col-text', 'sort' => 'text'],
+        ['label' => 'Saisons', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
+        ['label' => 'Erste', 'class' => 'center ddm-col-compact', 'sort' => 'number'],
+        ['label' => 'Letzte', 'class' => 'center ddm-col-compact', 'sort' => 'number'],
         ['label' => 'Rennen', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
         ['label' => '1.', 'class' => 'num ddm-col-compact ddm-col-group-stats', 'sort' => 'number'],
         ['label' => '2.', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
         ['label' => '3.', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
         ['label' => 'Punkte', 'class' => 'num ddm-col-compact ddm-punkte-col', 'sort' => 'number'],
-        ['label' => 'Ø/Rennen', 'class' => 'num ddm-col-compact ddm-hide-mobile', 'sort' => 'number'],
+        ['label' => 'Ø/Rennen', 'class' => 'num ddm-col-compact', 'sort' => 'number'],
         ['label' => 'Titel', 'class' => 'ddm-col-titel', 'sort' => 'number'],
     ], 'Ewige Wertung', 'ddm-api-table-ewig', true);
 
@@ -741,13 +741,13 @@ function ddm_api_render_ewige_wertung(array $data): string
             . ddm_api_pos_html($rang) . '</td>';
         $html .= '<td class="ddm-col-text ddm-sticky-col-2" data-sort-value="' . esc_attr(ddm_api_sort_value_string((string)($row['name'] ?? ''))) . '">'
             . esc_html((string)($row['name'] ?? '')) . '</td>';
-        $html .= '<td class="ddm-col-text ddm-hide-mobile" data-sort-value="' . esc_attr(ddm_api_sort_value_string((string)($row['team'] ?? ''))) . '">'
+        $html .= '<td class="ddm-col-text" data-sort-value="' . esc_attr(ddm_api_sort_value_string((string)($row['team'] ?? ''))) . '">'
             . esc_html((string)($row['team'] ?? '–')) . '</td>';
-        $html .= '<td class="num ddm-col-compact ddm-hide-mobile" data-sort-value="' . esc_attr((string)(int)($row['saisons'] ?? 0)) . '">'
+        $html .= '<td class="num ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['saisons'] ?? 0)) . '">'
             . esc_html((string)(int)($row['saisons'] ?? 0)) . '</td>';
-        $html .= '<td class="center ddm-col-compact ddm-hide-mobile ddm-hide-wide" data-sort-value="' . esc_attr((string)(int)($row['erste_saison'] ?? 0)) . '">'
+        $html .= '<td class="center ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['erste_saison'] ?? 0)) . '">'
             . esc_html((string)(int)($row['erste_saison'] ?? 0)) . '</td>';
-        $html .= '<td class="center ddm-col-compact ddm-hide-mobile ddm-hide-wide" data-sort-value="' . esc_attr((string)(int)($row['letzte_saison'] ?? 0)) . '">'
+        $html .= '<td class="center ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['letzte_saison'] ?? 0)) . '">'
             . esc_html((string)(int)($row['letzte_saison'] ?? 0)) . '</td>';
         $html .= '<td class="num ddm-col-compact" data-sort-value="' . esc_attr((string)(int)($row['rennen'] ?? 0)) . '">'
             . esc_html((string)(int)($row['rennen'] ?? 0)) . '</td>';
@@ -759,7 +759,7 @@ function ddm_api_render_ewige_wertung(array $data): string
             . esc_html((string)(int)($row['dritte'] ?? 0)) . '</td>';
         $html .= '<td class="num ddm-col-compact ddm-punkte-col" data-sort-value="' . esc_attr((string)(int)($row['punkte'] ?? 0)) . '"><strong>'
             . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
-        $html .= '<td class="num ddm-col-compact ddm-hide-mobile" data-sort-value="' . esc_attr((string)(float)($row['punkte_pro_rennen'] ?? 0)) . '">'
+        $html .= '<td class="num ddm-col-compact" data-sort-value="' . esc_attr((string)(float)($row['punkte_pro_rennen'] ?? 0)) . '">'
             . esc_html(number_format((float)($row['punkte_pro_rennen'] ?? 0), 2, ',', '.')) . '</td>';
         $html .= '<td class="ddm-col-titel" data-sort-value="' . esc_attr((string)$titelSort) . '">'
             . ddm_api_titel_html($row) . '</td>';
@@ -809,10 +809,10 @@ function ddm_api_render_rennergebnisse(array $data): string
     $html .= ddm_api_table_start([
         ['label' => 'Pos', 'class' => 'center ddm-sticky-col ddm-col-compact'],
         ['label' => 'Fahrer', 'class' => 'ddm-col-text ddm-sticky-col-2'],
-        ['label' => 'Team', 'class' => 'ddm-col-text ddm-hide-mobile'],
+        ['label' => 'Team', 'class' => 'ddm-col-text'],
         ['label' => 'Punkte', 'class' => 'num ddm-punkte-col'],
         ['label' => 'Nettozeit', 'class' => 'ddm-col-zeit'],
-        ['label' => 'Reifen', 'class' => 'num ddm-hide-mobile'],
+        ['label' => 'Reifen', 'class' => 'num'],
         ['label' => 'Endzeit', 'class' => 'ddm-col-zeit'],
     ], 'Rennergebnisse', 'ddm-api-table-results');
 
@@ -829,10 +829,10 @@ function ddm_api_render_rennergebnisse(array $data): string
         $html .= '<tr' . $rowClass . '>';
         $html .= '<td class="center ddm-sticky-col ddm-col-compact">' . ddm_api_pos_html($pos) . '</td>';
         $html .= '<td class="ddm-col-text ddm-sticky-col-2">' . esc_html((string)($row['name'] ?? '')) . '</td>';
-        $html .= '<td class="ddm-col-text ddm-hide-mobile">' . esc_html((string)($row['team'] ?? '–')) . '</td>';
+        $html .= '<td class="ddm-col-text">' . esc_html((string)($row['team'] ?? '–')) . '</td>';
         $html .= '<td class="num ddm-punkte-col"><strong>' . esc_html((string)(int)($row['punkte'] ?? 0)) . '</strong></td>';
         $html .= '<td class="ddm-col-zeit">' . esc_html((string)($row['zeit'] ?? '–')) . '</td>';
-        $html .= '<td class="num ddm-hide-mobile">' . ($ausfall ? '–' : esc_html((string)(int)($row['reifen'] ?? 0))) . '</td>';
+        $html .= '<td class="num">' . ($ausfall ? '–' : esc_html((string)(int)($row['reifen'] ?? 0))) . '</td>';
         $html .= '<td class="ddm-col-zeit">' . esc_html((string)($row['gzeit'] ?? '–')) . '</td>';
         $html .= '</tr>';
     }

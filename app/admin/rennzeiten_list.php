@@ -104,10 +104,10 @@ document.getElementById('rennenSelect')?.addEventListener('change', function () 
 <tr>
     <th class="center ddm-sticky-col">Pos</th>
     <th class="ddm-sticky-col-2">Fahrer</th>
-    <th class="ddm-hide-mobile">Team</th>
+    <th class="wrap">Team</th>
     <th class="num">Punkte</th>
     <th class="ddm-col-zeit">Nettozeit</th>
-    <th class="num ddm-hide-mobile">Reifen (Strafe)</th>
+    <th class="num">Reifen (Strafe)</th>
     <th class="ddm-col-zeit">Endzeit</th>
 </tr>
 </thead>
@@ -128,10 +128,10 @@ $ausfall = (int)($row['Ausfall'] ?? 0) === 1;
 <tr class="<?= htmlspecialchars($class) ?>">
     <td class="center num ddm-sticky-col"><?= (int)$row['Pos'] ?></td>
     <td class="ddm-sticky-col-2"><?= htmlspecialchars($row['Vorname'] . ' ' . $row['Nachname']) ?></td>
-    <td class="wrap ddm-hide-mobile"><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
+    <td class="wrap"><?= htmlspecialchars($row['Team'] ?? '-') ?></td>
     <td class="num"><strong><?= (int)$row['Punkte'] ?></strong></td>
     <td class="ddm-col-zeit"><?= rennzeitenFormatResultZeit($row['Zeit'], $ausfall) ?></td>
-    <td class="num ddm-hide-mobile"><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
+    <td class="num"><?= $ausfall ? '-' : (int)$row['Reifen'] ?> (<?= $ausfall ? '-' : $strafe ?>s)</td>
     <td class="ddm-col-zeit"><?= rennzeitenFormatResultZeit($row['GZeit'], $ausfall) ?></td>
 </tr>
 <?php endforeach; ?>

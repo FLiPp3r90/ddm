@@ -685,10 +685,6 @@ tr.pos3 > .ddm-sticky-col-2 {
         font-size: 0.72rem;
     }
 
-    .ddm-hide-mobile {
-        display: none !important;
-    }
-
     .pos-1,
     .pos-2,
     .pos-3 {
