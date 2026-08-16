@@ -44,13 +44,38 @@ function rennzeitenFormatResultZeit($v, bool $ausfall = false): string
     return rennzeitenFormatZeit($v);
 }
 
+function rennzeitenToHundredths(int $zeit): int
+{
+    $s = str_pad((string)$zeit, 6, '0', STR_PAD_LEFT);
+
+    return ((int)substr($s, 0, 2) * 6000)
+        + ((int)substr($s, 2, 2) * 100)
+        + (int)substr($s, 4, 2);
+}
+
+function rennzeitenFromHundredths(int $hundredths): int
+{
+    $hundredths = max(0, $hundredths);
+    $minutes = intdiv($hundredths, 6000);
+    $remainder = $hundredths % 6000;
+    $seconds = intdiv($remainder, 100);
+    $fraction = $remainder % 100;
+
+    return (int)sprintf('%02d%02d%02d', $minutes, $seconds, $fraction);
+}
+
+function rennzeitenAddSeconds(int $zeit, int $seconds): int
+{
+    return rennzeitenFromHundredths(rennzeitenToHundredths($zeit) + (max(0, $seconds) * 100));
+}
+
 function rennzeitenCalculateGZeit(int $zeit, int $reifen, bool $ausfall = false): int
 {
     if ($ausfall) {
         return RENNZEITEN_DNF_ZEIT;
     }
 
-    return $zeit + (max(0, $reifen) * 100);
+    return rennzeitenAddSeconds($zeit, max(0, $reifen));
 }
 
 /**
