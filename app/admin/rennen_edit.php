@@ -38,6 +38,21 @@ $orte = $mysqli->query('
     SELECT RoID, RoName FROM rennorte ORDER BY RoName
 ')->fetch_all(MYSQLI_ASSOC);
 
+$saisonJahre = [];
+$saisonRes = $mysqli->query('
+    SELECT Jahr FROM saisons
+    UNION
+    SELECT DISTINCT YEAR(RennDatum) AS Jahr FROM rennen
+    ORDER BY Jahr DESC
+');
+while ($saisonRow = $saisonRes->fetch_assoc()) {
+    $saisonJahre[] = (int)$saisonRow['Jahr'];
+}
+$saisonJahre[] = (int)date('Y');
+$saisonJahre[] = (int)date('Y') + 1;
+$saisonJahre = array_values(array_unique($saisonJahre));
+rsort($saisonJahre);
+
 $error = '';
 $message = '';
 $rennen = null;
@@ -62,16 +77,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
         $rennDatum = trim((string)($_POST['RennDatum'] ?? ''));
         $rennZeit = trim((string)($_POST['RennZeit'] ?? '00:00'));
         $aktiv = isset($_POST['Aktiv']) ? 1 : 0;
+        $ausgewaehlteSaison = $isNew
+            ? (int)($_POST['SaisonJahr'] ?? 0)
+            : 0;
 
         if ($rennOrtID <= 0) {
             $error = 'Bitte einen Rennort wählen.';
         } elseif ($rennDatum === '') {
             $error = 'Bitte ein Renndatum eingeben.';
         } else {
-            $zielJahr = (int)date('Y', strtotime($rennDatum));
+            $datum = DateTime::createFromFormat('!Y-m-d', $rennDatum);
+            $zielJahr = $datum ? (int)$datum->format('Y') : 0;
 
-            if ($zielJahr <= 0) {
+            if ($zielJahr <= 0 || !$datum || $datum->format('Y-m-d') !== $rennDatum) {
                 $error = 'Ungültiges Renndatum.';
+            } elseif ($isNew && $ausgewaehlteSaison !== $zielJahr) {
+                $error = 'Das Renndatum muss innerhalb der ausgewählten Saison liegen.';
             } elseif (saisonAbgeschlossen($mysqli, $zielJahr)) {
                 $error = saisonGesperrtMeldung($zielJahr)
                     . ' Ein Rennen kann nicht in einer abgeschlossenen Saison angelegt oder verschoben werden.';
@@ -79,6 +100,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
                 if (strlen($rennZeit) === 5) {
                     $rennZeit .= ':00';
                 }
+
+                $mysqli->begin_transaction();
+                $saisonStmt = $mysqli->prepare('INSERT IGNORE INTO saisons (Jahr) VALUES (?)');
+                $saisonStmt->bind_param('i', $zielJahr);
+                $saisonErstellt = $saisonStmt->execute();
 
                 if ($isNew) {
                     $stmt = $mysqli->prepare('
@@ -95,7 +121,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
                     $stmt->bind_param('issii', $rennOrtID, $rennDatum, $rennZeit, $aktiv, $rennenID);
                 }
 
-                if ($stmt->execute()) {
+                if ($saisonErstellt && $stmt->execute()) {
+                    $mysqli->commit();
                     if ($isNew) {
                         header('Location: rennen_list.php?jahr=' . $zielJahr . '&saved=1');
                     } else {
@@ -104,6 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
                     exit;
                 }
 
+                $mysqli->rollback();
                 $error = 'Speichern fehlgeschlagen: ' . $stmt->error;
             }
         }
@@ -121,7 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isErgebnissePost) {
             'RennZeit' => $_POST['RennZeit'] ?? '00:00',
             'Aktiv' => isset($_POST['Aktiv']) ? 1 : 0,
             'RoName' => '',
-            'SaisonJahr' => 0,
+            'SaisonJahr' => (int)($_POST['SaisonJahr'] ?? 0),
             'SaisonAbgeschlossen' => 0,
         ];
     }
@@ -142,7 +170,7 @@ $form = $rennen ?? [
     'RennZeit' => '10:00:00',
     'Aktiv' => 1,
     'RoName' => '',
-    'SaisonJahr' => (int)date('Y'),
+    'SaisonJahr' => (int)($_POST['SaisonJahr'] ?? date('Y')),
     'SaisonAbgeschlossen' => 0,
 ];
 
@@ -214,8 +242,18 @@ require __DIR__ . '/../includes/head.php';
 
         <div class="col-md-3">
             <label class="form-label">Saison</label>
-            <input type="text" class="form-control" readonly
-                   value="<?= (int)($form['SaisonJahr'] ?? 0) ?: '—' ?>">
+            <?php if ($isNew): ?>
+                <select name="SaisonJahr" id="saison-jahr" class="form-select" required>
+                    <?php foreach ($saisonJahre as $jahr): ?>
+                        <option value="<?= $jahr ?>" <?= (int)$form['SaisonJahr'] === $jahr ? 'selected' : '' ?>>
+                            <?= $jahr ?><?= $jahr === (int)date('Y') + 1 ? ' (kommende Saison)' : '' ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php else: ?>
+                <input type="text" class="form-control" readonly
+                       value="<?= (int)($form['SaisonJahr'] ?? 0) ?: '—' ?>">
+            <?php endif; ?>
         </div>
 
         <div class="col-md-3 d-flex align-items-end">
@@ -237,6 +275,16 @@ require __DIR__ . '/../includes/head.php';
         <?php endif; ?>
     </div>
 </form>
+
+<?php if ($isNew): ?>
+<script>
+document.getElementById('saison-jahr').addEventListener('change', function () {
+    const datum = document.querySelector('[name="RennDatum"]');
+    const monatTag = datum.value.slice(5) || '01-01';
+    datum.value = `${this.value}-${monatTag}`;
+});
+</script>
+<?php endif; ?>
 
 <?php if (!$isNew): ?>
 <hr class="my-5">
