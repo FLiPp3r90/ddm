@@ -843,8 +843,7 @@ function ddm_api_render_rennergebnisse(array $data): string
 }
 
 add_shortcode('ddm_renntermine', function (): string {
-    $jahr = (int)gmdate('Y');
-    $data = ddm_api_fetch('renntermine.php?jahr=' . rawurlencode((string)$jahr));
+    $data = ddm_api_fetch('renntermine.php');
 
     if (isset($data['error'])) {
         return ddm_api_error_html($data);

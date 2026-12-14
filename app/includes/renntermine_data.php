@@ -52,7 +52,25 @@ function renntermineRaceStatus(bool $beendet, int $daysUntil): string
  */
 function renntermineLoad(mysqli $mysqli, ?int $jahr = null): array
 {
+    $jahrAngefragt = $jahr !== null;
     $jahr = $jahr ?? (int)date('Y');
+    if (!$jahrAngefragt && saisonAbgeschlossen($mysqli, $jahr)) {
+        $stmtNaechsteSaison = $mysqli->prepare('
+            SELECT MIN(YEAR(r.RennDatum)) AS Jahr
+            FROM rennen r
+            LEFT JOIN saisons s ON s.Jahr = YEAR(r.RennDatum)
+            WHERE YEAR(r.RennDatum) > ?
+              AND COALESCE(r.Aktiv, 1) = 1
+              AND COALESCE(s.Abgeschlossen, 0) = 0
+        ');
+        $stmtNaechsteSaison->bind_param('i', $jahr);
+        $stmtNaechsteSaison->execute();
+        $naechsteSaison = $stmtNaechsteSaison->get_result()->fetch_assoc();
+        if (!empty($naechsteSaison['Jahr'])) {
+            $jahr = (int)$naechsteSaison['Jahr'];
+        }
+    }
+
     $heute = (new DateTimeImmutable('today'))->format('Y-m-d');
     $saisonAbgeschlossen = saisonAbgeschlossen($mysqli, $jahr);
 

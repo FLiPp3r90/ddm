@@ -5,9 +5,9 @@ require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/../../includes/api_helpers.php';
 require_once __DIR__ . '/../../includes/renntermine_data.php';
 
-$jahr = isset($_GET['jahr']) ? (int)$_GET['jahr'] : (int)date('Y');
+$jahr = isset($_GET['jahr']) ? (int)$_GET['jahr'] : null;
 
-if ($jahr < 2000 || $jahr > 2100) {
+if ($jahr !== null && ($jahr < 2000 || $jahr > 2100)) {
     apiJsonError('Ungültiges Jahr', 400);
 }
 
